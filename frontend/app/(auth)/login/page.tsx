@@ -27,13 +27,7 @@ function LoginPageContent() {
     setLoading(true);
 
     try {
-      const result = await login(formData.email, formData.password);
-      if (result?.requiresVerification) {
-        const d = result.emailDelivery;
-        const delivery = d?.sent ? 'sent' : d?.dev ? 'dev' : d?.throttled ? 'throttled' : 'failed';
-        router.push(`/verify-email?email=${encodeURIComponent(formData.email)}&delivery=${delivery}`);
-        return;
-      }
+      await login(formData.email, formData.password);
       if (courseRedirect) {
         router.push(`/student/dashboard?enroll=${courseRedirect}`);
       } else {

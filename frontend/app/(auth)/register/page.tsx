@@ -42,13 +42,7 @@ function RegisterPageContent() {
     setLoading(true);
 
     try {
-      const result = await register(formData.name, formData.email, formData.password);
-      // TODO: re-enable email verification once domain is verified in Resend.
-      if (result?.requiresVerification) {
-        const delivery = result?.emailDelivery?.sent ? 'sent' : result?.emailDelivery?.dev ? 'dev' : 'failed';
-        router.push(`/verify-email?email=${encodeURIComponent(formData.email)}&delivery=${delivery}`);
-        return;
-      }
+      await register(formData.name, formData.email, formData.password);
       if (courseRedirect) {
         router.push(`/student/dashboard?enroll=${courseRedirect}`);
       } else {

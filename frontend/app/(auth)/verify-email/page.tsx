@@ -76,7 +76,7 @@ function VerifyEmailPageContent() {
     setSubmitting(true);
     setMessage('');
     try {
-      await authApi.verifyEmail(email, code.trim());
+      await authApi.verifyEmail(code.trim());
       await refreshUser().catch(() => undefined);
       setStatus('verified');
       setMessage('Email verified successfully! Your account is now ready.');
@@ -94,9 +94,12 @@ function VerifyEmailPageContent() {
     try {
       const result = await authApi.resendVerification();
       setResendTimer(60);
-      if (result.emailDelivery?.sent) {
+      if (result.alreadyVerified) {
+        setStatus('verified');
+        setMessage('Your email is already verified.');
+      } else {
         setStatus('pending');
-        setMessage('A new verification code has been sent to your email.');
+        setMessage('A verification email has been requested. Please use the verification link sent to your inbox.');
       } else if (result.emailDelivery?.dev) {
         setStatus('pending');
         setMessage('Email delivery is not configured on the server. Check the backend terminal for your 6-digit verification code, or configure Brevo/Resend to send emails to Gmail.');

@@ -74,7 +74,7 @@ export const authApi = {
     }),
 
   resendVerification: () =>
-    request<{ ok: boolean }>('/api/auth/resend-verification', {
+    request<{ ok: boolean; alreadyVerified?: boolean }>('/api/auth/resend-verification', {
       method: 'POST',
     }),
 
