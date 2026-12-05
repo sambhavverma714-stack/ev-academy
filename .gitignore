@@ -1,0 +1,24 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+backend/data/db.json
+
+# Dependencies
+node_modules/
+
+# Build files
+.next/
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# System files
+.DS_Store
+ev-academy-nextjs-express-mongodb.zip

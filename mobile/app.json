@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "EV Academy",
+    "slug": "ev-academy",
+    "scheme": "evacademy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F0F11",
+    "splash": { "backgroundColor": "#0F0F11" },
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.evacademy.app" },
+    "android": { "package": "com.evacademy.app" },
+    "plugins": ["expo-secure-store"]
+  }
+}
