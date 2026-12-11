@@ -24,7 +24,7 @@ export default function TermsPage() {
 
             <h2 className="text-2xl font-bold text-charcoal mt-8 mb-4">Acceptance of Terms</h2>
             <p className="text-gray-600 mb-4">
-              By accessing or using EV Training School, you agree to be bound by these Terms of Service. 
+              By accessing or using EV Academy, you agree to be bound by these Terms of Service. 
               If you do not agree to these terms, please do not use our service.
             </p>
 
@@ -62,7 +62,7 @@ export default function TermsPage() {
             <h2 className="text-2xl font-bold text-charcoal mt-8 mb-4">Certificates</h2>
             <p className="text-gray-600 mb-4">
               Certificates are issued upon successful completion of course assessments (80% pass mark). 
-              Certificates are the property of EV Training School and may be revoked for:
+              Certificates are the property of EV Academy and may be revoked for:
             </p>
             <ul className="list-disc pl-6 text-gray-600 mb-6 space-y-2">
               <li>Violation of these terms</li>
@@ -89,7 +89,7 @@ export default function TermsPage() {
 
             <h2 className="text-2xl font-bold text-charcoal mt-8 mb-4">Limitation of Liability</h2>
             <p className="text-gray-600 mb-4">
-              EV Training School shall not be liable for any indirect, incidental, special, or 
+              EV Academy shall not be liable for any indirect, incidental, special, or 
               consequential damages arising from your use of the service.
             </p>
 

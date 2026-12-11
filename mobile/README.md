@@ -1,8 +1,7 @@
 # EV Academy mobile app (Expo + React Native + TypeScript)
 
 Onboarding flow: Welcome, sign up / login sheet, email, 4-digit code, then signed-in tabs
-(Programmes, Verify certificate, Profile). It uses the **same Express backend** as the website.
-Nothing from `/frontend` is reused.
+(**Programmes**, **Verify certificate**, **Profile**). It uses the **same Express backend** as the website. Nothing from `/frontend` is reused.
 
 ## Run it (VS Code terminal)
 
@@ -12,7 +11,7 @@ Nothing from `/frontend` is reused.
        npm install
        npm run dev
 
-2. Set the API address (terminal 2). Open `mobile/.env` and set `EXPO_PUBLIC_API_URL`:
+2. Set the API address (terminal 2). Create/edit `mobile/.env` and set `EXPO_PUBLIC_API_URL`:
    - Real phone with Expo Go: `http://<your computer's Wi-Fi IP>:5050` (phone and computer on the same Wi-Fi)
    - Android emulator: `http://10.0.2.2:5050`
    - iOS simulator: `http://localhost:5050`
@@ -23,33 +22,50 @@ Nothing from `/frontend` is reused.
 
        cd mobile
        npm install
-       npx expo install react react-native react-native-reanimated react-native-worklets react-native-screens react-native-safe-area-context expo-secure-store expo-status-bar expo-linking @expo/vector-icons
-       npx expo install typescript @types/react --dev
        npx expo start -c
 
 4. Scan the QR code with Expo Go (Android: the Expo Go app; iPhone: the Camera app).
 
-`npx expo install` picks the library versions that match your Expo SDK, so do not skip step 3.
+If Expo Go says the project is incompatible, run `npx expo install expo@<sdk> --fix` for the SDK it expects, then `npx expo start -c`.
 
-## If Expo Go says the project is incompatible
+## Point the app at the live API (production)
 
-Expo Go supports one SDK at a time. The error names the SDK your Expo Go expects (say `57`). Then run:
+Set in `mobile/.env` (or your EAS environment) before building:
 
-    npx expo install expo@^57.0.0 --fix
+    EXPO_PUBLIC_API_URL=https://ev-academy-backend.onrender.com
 
-(use that number), and start again with `npx expo start -c`.
+For “Enrol on the website” links in the app, also set:
+
+    EXPO_PUBLIC_SITE_URL=https://<your-vercel-site>
+
+If `EXPO_PUBLIC_SITE_URL` is unset, the enrol button is hidden.
 
 ## Getting the code during local testing
 
-Without a mail key in `backend/.env`, the backend **prints the 4-digit code in its terminal**.
-With `RESEND_API_KEY` and `MAIL_FROM_EMAIL` set, the code is emailed.
+Without a mail key in `backend/.env`, the backend prints the 4-digit code in its terminal. With `RESEND_API_KEY` and `MAIL_FROM_EMAIL` set, the code is emailed.
 
-## Backend endpoints used
+## Backend endpoints used (current)
 
 - `POST /api/auth/send-otp` `{ email }`
 - `POST /api/auth/verify-otp` `{ email, code }` returns `{ token, user, isNewUser }`
-- `GET /api/auth/me` (checks the saved token on launch)
-- `GET /api/courses` (real course and module counts on the Welcome cards)
+- `GET /api/auth/me` (checks the saved token on launch; on 401 the app signs out)
+- `GET /api/courses` (Programmes list)
+- `GET /api/courses/:id/preview` (Programme detail: module titles)
+- `GET /api/certificates/verify/:id` (Verify certificate tab; public endpoint used by the app)
+
+## EAS builds (exact commands)
+
+From `mobile/` (install EAS CLI if needed: `npm i -g eas-cli`, then `eas login`):
+
+    cd mobile
+    eas build --profile development --platform android
+    eas build --profile development --platform ios
+    eas build --profile preview --platform android
+    eas build --profile preview --platform ios
+    eas build --profile production --platform android
+    eas build --profile production --platform ios
+
+Build profiles are defined in `mobile/eas.json` (`development`, `preview`, `production`). No secrets are stored there; set API URLs and other public env via EAS project env or local `.env` as appropriate for your workflow.
 
 ## Project layout
 
@@ -64,5 +80,5 @@ With `RESEND_API_KEY` and `MAIL_FROM_EMAIL` set, the code is emailed.
 
 ## Deep links and store listing
 
-- `DEEP_LINKS.md`: the links that open each screen, how to test them, and the domain verification you must do.
-- `ASO.md`: store listing copy, keywords, category and the screenshot plan.
+- `DEEP_LINKS.md`: links (`evacademy://...`, and optional https app links), testing, and domain verification.
+- `ASO.md`: store listing copy, keywords, category and screenshot plan (reflects current app behaviour).

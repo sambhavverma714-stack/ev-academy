@@ -8,7 +8,7 @@ function appUrl() {
 
 async function sendMail({ to, subject, html, text }) {
   const fromEmail = process.env.MAIL_FROM_EMAIL;
-  const fromName = process.env.MAIL_FROM_NAME || 'EV Training School';
+  const fromName = process.env.MAIL_FROM_NAME || 'EV Academy';
   try {
     if (process.env.BREVO_API_KEY && fromEmail) {
       const r = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -43,7 +43,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 function verificationEmail(name, link) {
   return {
-    subject: 'Verify your email for EV Training School',
+    subject: 'Verify your email for EV Academy',
     text: `Hello ${name},\n\nPlease verify your email address by opening this link (valid for 24 hours):\n${link}\n\nIf you did not create this account, you can ignore this email.`,
     html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #d9e4e1;border-radius:12px">
       <h2 style="color:#0d7a70;margin-top:0">EV Training School</h2>
@@ -56,10 +56,10 @@ function verificationEmail(name, link) {
 
 function resetEmail(name, link) {
   return {
-    subject: 'Reset your EV Training School password',
+    subject: 'Reset your EV Academy password',
     text: `Hello ${name},\n\nOpen this link to choose a new password (valid for 1 hour):\n${link}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`,
     html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #d9e4e1;border-radius:12px">
-      <h2 style="color:#0d7a70;margin-top:0">EV Training School</h2><p>Hello ${esc(name)},</p>
+      <h2 style="color:#0d7a70;margin-top:0">EV Academy</h2><p>Hello ${esc(name)},</p>
       <p>We received a request to reset your password.</p>
       <p><a href="${esc(link)}" style="display:inline-block;background:#0d7a70;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Choose a new password</a></p>
       <p style="color:#526662;font-size:13px">This link works for 1 hour and can be used once. If you did not ask for this, ignore this email.</p></div>`

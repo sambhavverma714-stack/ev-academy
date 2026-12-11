@@ -6,6 +6,9 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
+const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingSiteVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -25,6 +28,14 @@ export const metadata: Metadata = {
     "EV engineering",
   ],
   alternates: { canonical: "/" },
+  ...(googleSiteVerification || bingSiteVerification
+    ? {
+        verification: {
+          ...(googleSiteVerification ? { google: googleSiteVerification } : {}),
+          ...(bingSiteVerification ? { other: { "msvalidate.01": bingSiteVerification } } : {}),
+        },
+      }
+    : {}),
   openGraph: {
     title: `${SITE_NAME} · ${SITE_TAGLINE}`,
     description:

@@ -6,10 +6,21 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "backgroundColor": "#0F0F11",
-    "splash": { "backgroundColor": "#0F0F11" },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F0F11"
+    },
     "ios": { "supportsTablet": false, "bundleIdentifier": "com.evacademy.app" },
-    "android": { "package": "com.evacademy.app" },
+    "android": {
+      "package": "com.evacademy.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F0F11"
+      }
+    },
     "plugins": ["expo-secure-store"]
   }
 }

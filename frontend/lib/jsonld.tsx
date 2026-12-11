@@ -31,6 +31,23 @@ export function organizationSchema(courses: SeoCourse[]) {
         }
       : undefined;
 
+  const street = process.env.NEXT_PUBLIC_ORG_STREET?.trim();
+  const city = process.env.NEXT_PUBLIC_ORG_CITY?.trim();
+  const region = process.env.NEXT_PUBLIC_ORG_REGION?.trim();
+  const postalCode = process.env.NEXT_PUBLIC_ORG_POSTAL?.trim();
+  const country = process.env.NEXT_PUBLIC_ORG_COUNTRY?.trim();
+  const address =
+    street && city && region && postalCode && country
+      ? {
+          "@type": "PostalAddress",
+          streetAddress: street,
+          addressLocality: city,
+          addressRegion: region,
+          postalCode,
+          addressCountry: country,
+        }
+      : undefined;
+
   return {
     "@context": "https://schema.org",
     "@type": "EducationalOrganization",
@@ -39,6 +56,7 @@ export function organizationSchema(courses: SeoCourse[]) {
     url: absoluteUrl("/"),
     description: SITE_DESCRIPTION,
     ...(contactPoint ? { contactPoint } : {}),
+    ...(address ? { address } : {}),
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "EV training programmes",

@@ -133,7 +133,7 @@ export default function VerifyContent() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-2xl font-bold text-charcoal mb-4">About Certificate Verification</h2>
           <p className="text-gray-600 mb-6">
-            Every certificate issued by EV Training School has a unique ID that can be verified 
+            Every certificate issued by EV Academy has a unique ID that can be verified 
             online. This allows employers and institutions to confirm the authenticity of 
             credentials presented by candidates.
           </p>

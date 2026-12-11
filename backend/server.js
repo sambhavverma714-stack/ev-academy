@@ -11,7 +11,7 @@ async function start() {
   const app = createApp();
 
   const server = app.listen(PORT, () => {
-    console.log(`EV Training School running at http://localhost:${PORT}`);
+    console.log(`EV Academy API running at http://localhost:${PORT}`);
   });
 
   server.on('error', (err) => {

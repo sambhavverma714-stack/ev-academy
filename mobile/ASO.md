@@ -1,9 +1,6 @@
 # EV Academy: App Store Optimization (ASO)
 
-> **Before you publish:** this copy describes what the app currently does. Update it if the app
-> changes. Do not claim features that do not exist in the app. Facts below come from the academy's
-> own course data exposed by the API (programme titles, levels, hours, module counts and prices
-> come from the live catalogue). If you change the catalogue in the admin area, review this file.
+> **Before you publish:** this copy describes what the app does today. Update it if the app changes. Do not claim features that do not exist. Programme titles, levels, hours, module counts, and prices come from the live API catalogue; review this file if the catalogue changes.
 
 ## 1. Name
 
@@ -23,62 +20,47 @@
 
     EV Academy is the mobile companion for the EV Academy training website.
 
-    WHAT YOU CAN DO IN THE APP
-    - Browse EV training programmes from the live academy catalogue, including level, duration,
-      module count and price.
-    - Open a programme to see its module titles.
-    - Enrol on the EV Academy website from a programme page when a website address is configured in
-      the app.
-    - Verify an EV Academy certificate by entering its certificate ID. The check shows the holder,
-      programme, issue date and whether the certificate is valid or revoked.
-    - View your account name and email, and sign out.
+    WHAT YOU CAN DO IN THE APP (signed in)
+    - Programmes tab: browse EV training programmes from the live catalogue (level, duration, module count, price). Tap a programme to see module titles from the programme preview.
+    - Programme detail: when EXPO_PUBLIC_SITE_URL is set, use “Enrol on the website” to open that programme on the EV Academy website (enrolment and payment happen on the website).
+    - Verify certificate tab: enter a certificate ID to check it. Results show holder name, programme, issue date, and whether the certificate is valid or revoked (using the public verification API).
+    - Profile tab: view your account name and email from your EV Academy account, and sign out.
 
     SIGN IN
-    Sign in with a 4-digit code sent to your email. There is no password to remember, and it is the
-    same EV Academy account you use on the website.
-
-    Enrolment and payment happen on the EV Academy website.
+    Sign in with a 4-digit code sent to your email (no password). Use the same account as the website.
 
     Questions? Visit the EV Academy website and use the contact page.
 
 ## 4. Keywords
 
-App Store keyword field (100 characters, comma-separated, no spaces after commas, do not repeat
-words from the app name):
+App Store keyword field (100 characters, comma-separated, no spaces after commas, do not repeat words from the app name):
 
     ev,electric vehicle,training,technician,battery,high voltage,charging,certificate,verify,safety
 
-(98 characters.) Google Play has no keyword field: it reads the title, short description and full
-description, so those already repeat the main terms naturally.
-
-Keyword themes, in priority order: EV training, EV technician, EV programmes, EV certification,
-verify certificate.
+(98 characters.) Google Play reads title, short description, and full description.
 
 ## 5. Category
 
 - **Primary:** Education (both stores)
 - **Secondary (App Store, optional):** Business
 
-## 6. Screenshot plan (matches screens that exist in the app)
+## 6. Screenshot plan (reflects current app)
 
-Use real screens from the app on a dark device frame. Same order in both stores.
+Capture real screens on a dark device frame. Suggested order:
 
-| # | Screen | Caption (short, large text above the phone) |
+| # | Screen | Caption idea |
 |---|---|---|
-| 1 | Welcome: three floating cards, "Learn EV Skills. Get Certified." | Learn EV skills. Get certified. |
-| 2 | Login: email field and "Send me the code" | Sign in with just your email |
-| 3 | Programmes tab: live programme list with level, hours, modules and price | Browse EV programmes |
-| 4 | Programme detail: module titles and "Enrol on the website" (when configured) | See what each programme covers |
-| 5 | Verify certificate: certificate ID result showing holder, programme, issue date and status | Verify a certificate |
+| 1 | Programmes tab (list loaded from API) | Browse EV programmes |
+| 2 | Programme detail (modules listed) | See modules at a glance |
+| 3 | Verify certificate tab (result shown) | Verify a certificate |
+| 4 | Profile tab | Your account |
+| 5 | Sign-in flow (email + code) optional | Sign in with email code |
 
-Sizes change over time: check the current requirements in Play Console and App Store Connect
-before exporting. Typical phone sizes are 1080 x 1920 (Play) and 1320 x 2868 (App Store 6.9").
-Capture them from a simulator or from `npx expo start` running on a device.
+Check current size requirements in Play Console and App Store Connect before exporting.
 
 ## 7. Other store fields
 
 - **Privacy policy URL:** `<your website>/privacy`
 - **Support / marketing URL:** `<your website>/contact` and `<your website>`
-- **Age rating:** answer the questionnaires honestly (the app has no user-generated content).
-- **Data safety / privacy labels:** the app collects an email address and a name (for sign-in and
-  certificates) and sends them to the EV Academy API. Confirm against your real data practices.
+- **Age rating:** answer honestly (no user-generated content in-app).
+- **Data safety / privacy labels:** app uses email and name for sign-in/account display via the EV Academy API; confirm against your practices.

@@ -51,9 +51,9 @@ export default function ProgrammeDetailScreen({ navigation, route }: Props) {
     load();
   }, [load]);
 
-  const openCheckout = () => {
+  const openCourseWebsite = () => {
     if (!SITE_URL || !course) return;
-    Linking.openURL(`${SITE_URL}/checkout?course=${encodeURIComponent(course.id)}`);
+    Linking.openURL(`${SITE_URL}/courses/${encodeURIComponent(course.id)}`);
   };
 
   return (
@@ -130,7 +130,7 @@ export default function ProgrammeDetailScreen({ navigation, route }: Props) {
 
           {SITE_URL ? (
             <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}>
-              <Button label="Enrol on the website" onPress={openCheckout} />
+              <Button label="Enrol on the website" onPress={openCourseWebsite} />
             </View>
           ) : null}
         </>

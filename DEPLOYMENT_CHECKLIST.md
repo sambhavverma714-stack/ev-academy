@@ -1,61 +1,66 @@
-# Deployment checklist
+# Deployment checklist (environment variables)
 
-Environment variables for the backend, frontend and mobile app. Do not commit secrets. Set them in
-the hosting platform / build environment. "Required" means the feature or deployment will not work
-correctly without it.
+No real secrets in this file. Set values in your host dashboards (Render, Vercel, Expo/EAS), not in git.
 
-## Backend (`backend/`)
+## Backend (Render / Node API)
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `PORT` | No (default `5050`) | Port the Express API listens on. |
-| `MONGODB_URI` | Yes for production | MongoDB connection string. Without it, development data is stored in `backend/data/db.json`; do not use the JSON file in production. |
-| `JWT_SECRET` | Recommended | Secret used to sign login JWTs. If unset, the app generates/uses a dev secret; set a strong value in production. |
-| `CERT_SECRET` | Recommended | Secret used to sign certificates. If unset, the app generates/uses a dev secret; set a strong value in production. |
-| `ADMIN_EMAIL` | No | Initial admin account email, used only the first time the app starts. |
-| `ADMIN_PASSWORD` | No | Initial admin account password, used only the first time the app starts. |
-| `CORS_ORIGIN` | Yes for deployed frontend | Comma-separated list of exact browser origins allowed to call the API, with no trailing slash. Set to the deployed frontend origin, for example `https://www.your-domain.com`. If you serve both www and non-www, include both: `https://your-domain.com,https://www.your-domain.com`. |
-| `TRUST_PROXY` | Yes when behind a proxy | Reverse-proxy trust setting. Default is off. Set to `1` when the API runs behind a trusted reverse proxy/load balancer so rate limiting and `req.ip` use the real client IP. Only enable this when the app is not directly reachable from the internet. |
-| `APP_URL` | Recommended | Website address used inside verification and password-reset emails, for example `https://www.your-domain.com`. |
-| `MAIL_FROM_EMAIL` | Yes for email delivery | Sender email address verified with your email provider. |
-| `MAIL_FROM_NAME` | No | Sender display name for emails. |
-| `BREVO_API_KEY` | One email provider required for email delivery | Brevo API key. Choose either Brevo or Resend. |
-| `RESEND_API_KEY` | One email provider required for email delivery | Resend API key. Choose either Brevo or Resend. Without an email provider, OTP and verification emails are printed in the backend terminal. |
-| `CONTACT_EMAIL` | No | Address that receives messages from the Contact page. |
-| `RAZORPAY_KEY_ID` | Yes for live payments | Razorpay key ID. Without Razorpay keys, the school runs in demo mode and no money is taken. |
-| `RAZORPAY_KEY_SECRET` | Yes for live payments | Razorpay key secret. |
-| `OTP_SEND_LIMIT` | No (default `10`) | Per-IP OTP send limit per 15 minutes. |
-| `OTP_VERIFY_LIMIT` | No (default `30`) | Per-IP OTP verify limit per 15 minutes. |
-| `REGISTER_LIMIT` | No (default `10`) | Per-IP registration limit per 15 minutes. |
+Set in the API service environment. **Do not set `PORT` on Render** (the platform provides it).
 
-## Frontend (`frontend/`)
+**Required**
+- `MONGODB_URI` — MongoDB connection string (e.g. MongoDB Atlas). Database for users, courses, payments, etc.
+- `JWT_SECRET` — Long random string used to sign auth tokens. Keep secret; changing it invalidates existing tokens.
+- `CERT_SECRET` — Long random string used to sign/verify certificate IDs. Keep secret.
+- `ADMIN_EMAIL` — Email for the initial admin account (used/ensured on startup as appropriate).
+- `ADMIN_PASSWORD` — Strong password for the initial admin account.
+- `CORS_ORIGIN` — Comma-separated allowed browser origins for the Next.js site (no trailing slash), e.g. `https://your-site.vercel.app`.
+- `APP_URL` — **Website (frontend) URL** (e.g. `https://your-site.vercel.app`). Used in verification and password-reset emails/links. Must be the site, not the API.
+- `RAZORPAY_KEY_ID` — Razorpay API key ID (live or test). Required for live payment flow when both Razorpay keys are set.
+- `RAZORPAY_KEY_SECRET` — Razorpay API key secret. Required together with `RAZORPAY_KEY_ID`.
+- `RESEND_API_KEY` — Resend API key for sending email (verification, password reset, OTP emails). Required if you send mail via Resend (and/or use as configured).
+- `MAIL_FROM_EMAIL` — Verified sender email address in your email provider (Resend/Brevo as used by the app).
+- `MAIL_FROM_NAME` — Display name for outgoing mail (e.g. `EV Academy`).
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | Yes for production | Public website address, no trailing slash (for example `https://www.your-domain.com`). Used for canonical URLs, sitemap, robots, llms.txt and structured data. |
-| `NEXT_PUBLIC_API_URL` | Yes | Browser-visible Express API address. |
-| `API_URL` | No | Optional server-side API address if it differs from the browser address (for example a private network URL on the hosting platform). Takes precedence over `NEXT_PUBLIC_API_URL` on the server. |
-| `NEXT_PUBLIC_PLAY_STORE_URL` | No | Google Play listing URL. When unset, store links/placeholders in the app page may be hidden or use existing placeholder behavior. |
-| `NEXT_PUBLIC_APP_STORE_URL` | No | App Store listing URL. When unset, store links/placeholders in the app page may be hidden or use existing placeholder behavior. |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | No | Contact email shown on the Contact page. If set, also adds `contactPoint.email` to EducationalOrganization JSON-LD. |
-| `NEXT_PUBLIC_CONTACT_PHONE` | No | Contact phone shown on the Contact page. If set and contact email is set, also adds `contactPoint.telephone` to EducationalOrganization JSON-LD. |
-| `NEXT_PUBLIC_CONTACT_ADDRESS` | No | Contact address shown on the Contact page. Can contain `\n` for line breaks. |
-| `ANDROID_PACKAGE_NAME` | Required for Android https app links | Android app package name served by `/.well-known/assetlinks.json`. If unset, that route returns 404. |
-| `ANDROID_SHA256_FINGERPRINTS` | Required for Android https app links | Comma-separated SHA-256 certificate fingerprints served by `/.well-known/assetlinks.json`. If unset, that route returns 404. |
-| `APPLE_TEAM_ID` | Required for iOS universal links | Apple Team ID served by `/.well-known/apple-app-site-association`. If unset, that route returns 404. |
-| `APPLE_BUNDLE_ID` | Required for iOS universal links | iOS bundle ID served by `/.well-known/apple-app-site-association`. If unset, that route returns 404. |
+**Optional / situational**
+- `NODE_ENV` — Set to `production` in production.
+- `BREVO_API_KEY` — Alternative email provider key if used by the deployment (app may support Brevo/Resend depending on configuration).
+- `CONTACT_EMAIL` — Inbox that receives messages from the website Contact form (server-side mail target).
+- `TRUST_PROXY` — Set to `1` only when running behind a trusted reverse proxy (e.g. Render) so client IP/rate limits use real IPs.
+- `OTP_SEND_LIMIT` — Per-IP OTP send limit per 15 minutes (default in app if unset).
+- `OTP_VERIFY_LIMIT` — Per-IP OTP verify limit per 15 minutes (default in app if unset).
 
-## Mobile (`mobile/`)
+## Frontend (Vercel / Next.js)
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `EXPO_PUBLIC_API_URL` | Yes | Backend API address. Real devices cannot use `localhost`; use your computer IP for Expo Go or the deployed API URL for builds. |
-| `EXPO_PUBLIC_SITE_URL` | No, but needed for website/deep-link features | Website address, no trailing slash (for example `https://www.your-domain.com`). Used for "Enrol on the website" checkout links and for registering https app links in `app.config.js`. Hide/absence means those website-link features are not shown. |
+Set in the Vercel project (Environment Variables). Public vars are exposed to the browser only when prefixed `NEXT_PUBLIC_`.
 
-## Deployment checks
+**Required (typical)**
+- `NEXT_PUBLIC_API_URL` — Public base URL of the backend API (e.g. `https://your-api.onrender.com`), no trailing slash.
+- `NEXT_PUBLIC_SITE_URL` — Public website URL (e.g. `https://your-site.vercel.app`), no trailing slash. Used for canonicals, sitemap, robots, JSON-LD, OG URLs.
 
-- Set `TRUST_PROXY=1` only behind a trusted reverse proxy. Leaving it off when directly exposed is safer; turning it on when not behind a trusted proxy allows clients to spoof IPs.
-- Set `CORS_ORIGIN` to the exact frontend origin(s), no trailing slash. Do not use `*` for credentialed browser requests.
-- Run `cd frontend && npm run build` before deploying the frontend.
-- Run `cd backend && npm test` before deploying backend changes.
-- Confirm `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` return 200 with JSON only after the required env vars are set; they return 404 when unset.
+**Optional**
+- `API_URL` — Server-side API URL override for Next.js server code if different from `NEXT_PUBLIC_API_URL` (private network URL in some hosts).
+- `NEXT_PUBLIC_CONTACT_EMAIL` — Shown on Contact page and used in Organization JSON-LD contact point when set.
+- `NEXT_PUBLIC_CONTACT_PHONE` — Shown on Contact page and used in Organization JSON-LD when set.
+- `NEXT_PUBLIC_CONTACT_ADDRESS` — Shown on Contact page (line breaks with `\n`) when set.
+- `NEXT_PUBLIC_ORG_STREET`, `NEXT_PUBLIC_ORG_CITY`, `NEXT_PUBLIC_ORG_REGION`, `NEXT_PUBLIC_ORG_POSTAL`, `NEXT_PUBLIC_ORG_COUNTRY` — If **all** set, a PostalAddress is added to Organization JSON-LD; if any missing, none added.
+- `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` — Google Search Console verification token; adds meta verification when set.
+- `NEXT_PUBLIC_BING_SITE_VERIFICATION` — Bing (msvalidate.01) verification token; adds meta verification when set.
+- `NEXT_PUBLIC_PLAY_STORE_URL` — Play Store listing URL shown in the web app/footer links where used.
+- `NEXT_PUBLIC_APP_STORE_URL` — App Store listing URL shown in the web app/footer links where used.
+
+**Deep link verification (optional; routes return 404 if unset)**
+- `ANDROID_PACKAGE_NAME` — Android app package (e.g. `com.evacademy.app`).
+- `ANDROID_SHA256_FINGERPRINTS` — Comma-separated SHA-256 certificate fingerprints for `assetlinks.json`.
+- `APPLE_TEAM_ID` — Apple Developer Team ID for Apple App Site Association.
+- `APPLE_BUNDLE_ID` — iOS bundle ID (e.g. `com.evacademy.app`).
+
+## Mobile (Expo / EAS)
+
+Set in `app.json`/`app.config.*` env handling or EAS Secrets/variables as appropriate. Do **not** commit secrets.
+
+**Required / important**
+- `EXPO_PUBLIC_API_URL` — Backend API base URL (e.g. `https://your-api.onrender.com`). Must match deployed API and CORS expectations.
+- `EXPO_PUBLIC_SITE_URL` — Website URL used for “Enrol on the website” links (e.g. `https://your-site.vercel.app`). If unset, that button/link may be hidden.
+
+**Optional**
+- Store listing URLs are typically managed in store consoles; any in-app links should come from env/build config only if you add them later (no secrets).
+- Deep link related values for native builds are configured in `app.json` / EAS and must align with the web `.well-known` files when using https app links (see `mobile/DEEP_LINKS.md`).

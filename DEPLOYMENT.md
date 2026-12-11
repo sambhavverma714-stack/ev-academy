@@ -24,7 +24,7 @@ The API creates its collections and indexes automatically on first start.
    - **Build command:** `npm install`
    - **Start command:** `npm start`
    - **Health check path:** `/healthz`
-3. Environment variables:
+3. Environment variables (do **not** set `PORT` on Render; Render provides it):
 
 ```
 NODE_ENV=production
@@ -34,7 +34,6 @@ JWT_SECRET=<long random string>
 CERT_SECRET=<long random string>
 ADMIN_EMAIL=admin@evschool.com
 ADMIN_PASSWORD=<strong password>
-PORT=5050
 ```
 
 Optional:
@@ -42,9 +41,9 @@ Optional:
 ```
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
-APP_URL=https://your-api.onrender.com
+APP_URL=https://your-site.vercel.app
 MAIL_FROM_EMAIL=
-MAIL_FROM_NAME=EV Training School
+MAIL_FROM_NAME=EV Academy
 BREVO_API_KEY=
 RESEND_API_KEY=
 CONTACT_EMAIL=

@@ -125,7 +125,7 @@ function CheckoutPageContent() {
       key: paymentConfig.keyId,
       amount: order.amount * 100,
       currency: paymentConfig.currency,
-      name: 'EV Training School',
+      name: 'EV Academy',
       description: course.title,
       order_id: order.orderId,
       handler: async (response: any) => {

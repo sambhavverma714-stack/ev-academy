@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center space-x-2 mb-6">
             <Zap className="h-10 w-10 text-blue-600" />
-            <span className="text-2xl font-bold text-charcoal">EV Training School</span>
+            <span className="text-2xl font-bold text-charcoal">EV Academy</span>
           </Link>
           <h1 className="text-3xl font-bold text-charcoal mb-2">Reset Password</h1>
           <p className="text-gray-600">We'll send you a link to reset your password</p>
