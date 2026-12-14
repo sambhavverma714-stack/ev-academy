@@ -188,3 +188,28 @@ lesson figures and email flows.
 ## License
 
 Proprietary — all rights reserved.
+
+## Blog (admin)
+
+The admin dashboard includes a **Blog** section for publishing articles.
+
+### How to write, schedule, and publish a post (step by step)
+
+1. **Log in as an admin** and open **Admin Dashboard → Blog** (or go to `/admin/blog`).
+2. Click **New post**.
+3. Fill in the post:
+   - **Title** (required). The **slug** is created automatically from the title; you can edit it before saving.
+   - **Excerpt** (required) — a short summary shown on the blog list.
+   - **Content** (required) — write in Markdown. Use the **Preview** tab to see how it will look.
+   - **Cover image URL** (optional) — must be an `https://` link. If you add a cover image, **alt text** is required.
+   - **Tags** (optional) — comma-separated (up to 8).
+   - **SEO title/description** (optional) — defaults to the title/excerpt if left empty.
+4. Choose a publishing action in the **Publishing** panel:
+   - **Save draft** — saves the post privately. Drafts do not appear on the public blog.
+   - **Publish now** — makes the post live immediately.
+   - **Schedule** — pick a future date and time (shown in your local timezone, with the UTC time displayed). Click **Schedule post**. The post goes live automatically when that time passes (no server restart needed).
+5. To change a live or scheduled post, open it from the Blog list and click **Edit**. You can **Unpublish** it (returns to draft) or **Delete** it (with confirmation).
+
+Notes:
+- Public blog pages are at `/blog` and `/blog/<slug>`. Published/scheduled-due posts also appear in the sitemap, RSS feed (`/blog/rss.xml`), and `llms.txt`.
+- No new environment variables are required for the blog.

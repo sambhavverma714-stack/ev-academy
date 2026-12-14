@@ -64,3 +64,9 @@ Set in `app.json`/`app.config.*` env handling or EAS Secrets/variables as approp
 **Optional**
 - Store listing URLs are typically managed in store consoles; any in-app links should come from env/build config only if you add them later (no secrets).
 - Deep link related values for native builds are configured in `app.json` / EAS and must align with the web `.well-known` files when using https app links (see `mobile/DEEP_LINKS.md`).
+
+## Blog
+- No new environment variables are required.
+- Blog posts are stored in the same database (MongoDB/JSON store) as the rest of the app.
+- Cover images are external https URLs only (no file upload/storage).
+- Scheduled posts become public automatically when `publishAt` passes (no cron job needed).
