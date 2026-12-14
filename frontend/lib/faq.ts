@@ -66,6 +66,29 @@ export function homeFaqs(courses: SeoCourse[]): FaqItem[] {
       a: `EV Academy offers ${s.programmes} programmes with ${s.modules} modules and ${s.hours} hours of study in total. Individual programmes run from ${s.minHours} to ${s.maxHours} hours. Levels range from ${levels.join(", ").replace(/, ([^,]*)$/, " to $1")}. Each programme is paid for once, in Indian rupees, and the price is shown on its page.`,
       link: { href: "/courses", label: "Compare programmes" },
     },
+    {
+      q: "Is it free to create an account?",
+      a: "Yes. Creating an EV Academy account is free and there is no subscription. You only pay when you choose to enrol in a specific programme. After signing up you can browse the catalogue, see each programme's syllabus and price, and decide when you are ready to pay for enrolment at checkout.",
+      link: { href: "/auth/register", label: "Create a free account" },
+    },
+    {
+      q: "What do I need to sign up?",
+      a: "You need your name, an email address and a password of at least 8 characters. After you register, EV Academy sends a verification link to your email so we can confirm the address belongs to you. You can sign in right away and start using your account while you complete that step.",
+    },
+    {
+      q: "Can I use the mobile app with the same account?",
+      a: "Yes. The EV Academy mobile app uses the same account as the website. Sign in on the app with your email address and the code sent to that email. Your enrolled programmes, progress, lab bookings and certificates stay on the same account whether you use the website or the app.",
+      link: { href: "/app", label: "About the mobile app" },
+    },
+    {
+      q: "What happens after I pay?",
+      a: "After a successful one-time payment, the programme is unlocked in your student dashboard. You can study the modules online at your own pace, book a hands-on lab session, take the final assessment and, when you pass, receive a verifiable certificate. Your access to the programme does not expire.",
+    },
+    {
+      q: "Who can I contact for help?",
+      a: "Use the Contact page to send a message to the EV Academy team. We can help you choose the right starting programme, answer questions about enrolment or payments, and help with account access. The contact page also lists the academy email address and phone number when they are available.",
+      link: { href: "/contact", label: "Contact the academy" },
+    },
   ];
 }
 

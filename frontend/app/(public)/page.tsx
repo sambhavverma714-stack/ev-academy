@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import HomeContent from "./home-content";
 import { JsonLd, faqSchema, organizationSchema } from "@/lib/jsonld";
-import { getCourses } from "@/lib/courses-server";
+import { getCourse, getCourses } from "@/lib/courses-server";
 import { homeFaqs } from "@/lib/faq";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from "@/lib/site";
 
@@ -15,12 +15,23 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const courses = await getCourses();
-  const faqs = homeFaqs(courses);
+  // Fetch module titles for the "What you will learn" previews (real syllabus data).
+  const detailed = await Promise.all(courses.map((c) => getCourse(c.id)));
+  const coursesWithModules = courses.map((c, i) => {
+    const d = detailed[i];
+    return {
+      ...c,
+      modules: d?.modules?.length ? d.modules : c.modules,
+      moduleCount: d?.moduleCount || c.moduleCount,
+      questionCount: d?.questionCount ?? c.questionCount,
+    };
+  });
+  const faqs = homeFaqs(coursesWithModules);
 
   return (
     <>
-      <JsonLd data={[organizationSchema(courses), faqSchema(faqs)]} />
-      <HomeContent courses={courses} faqs={faqs} />
+      <JsonLd data={[organizationSchema(coursesWithModules), faqSchema(faqs)]} />
+      <HomeContent courses={coursesWithModules} faqs={faqs} />
     </>
   );
 }

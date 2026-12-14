@@ -136,9 +136,8 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.5 }}
             className="mt-8 max-w-xl text-base leading-relaxed text-white/55 sm:text-lg"
           >
-            Five disciplines. One standard. Learn to isolate, diagnose and repair electric
-            vehicles in a working high-voltage lab — then prove it with a certificate employers
-            can verify in seconds.
+            Learn to work safely on electric and hybrid vehicles through online modules,
+            hands-on lab sessions, and a certificate anyone can verify.
           </motion.p>
 
           <motion.div
@@ -148,41 +147,61 @@ export function Hero() {
             className="mt-10 flex flex-col gap-3 sm:flex-row"
           >
             <Link
-              href="/courses"
+              href="/auth/register"
               className="group relative inline-flex items-center justify-center gap-3 overflow-hidden bg-white px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-ink"
             >
               <span className="absolute inset-0 -translate-x-full bg-accent transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0" />
               <span className="relative transition-colors duration-500 group-hover:text-white">
-                Explore the range
+                Create free account
               </span>
               <ArrowRight className="relative h-4 w-4 transition-all duration-500 group-hover:translate-x-1 group-hover:text-white" />
             </Link>
             <Link
-              href="/verify-certificate"
+              href="/courses"
               className="inline-flex items-center justify-center gap-3 border border-white/20 px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/75 transition-colors hover:border-white/50 hover:text-white"
             >
-              <ShieldCheck className="h-4 w-4" />
-              Verify a certificate
+              Browse programmes
+              <ArrowUpRight className="h-4 w-4" />
             </Link>
           </motion.div>
 
-          <motion.dl
+          <motion.p
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.8 }}
-            className="mt-14 grid max-w-xl grid-cols-3 border-t border-white/10 pt-6"
+            transition={{ duration: 0.8, delay: 0.72 }}
+            className="mt-4 text-[12px] leading-relaxed text-white/40"
           >
-            {[
-              { term: "Programmes", detail: "5 certified" },
-              { term: "Lab capacity", detail: "Small groups" },
-              { term: "Assessment", detail: "80% to pass" },
-            ].map((item) => (
-              <div key={item.term}>
-                <dt className="text-[9px] uppercase tracking-[0.24em] text-white/35">{item.term}</dt>
-                <dd className="mt-2 text-sm font-medium text-white/80">{item.detail}</dd>
-              </div>
-            ))}
-          </motion.dl>
+            Creating an account is free. You pay only when you enrol in a programme.{" "}
+            <Link href="/auth/login" className="text-white/60 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/50">
+              Log in
+            </Link>
+          </motion.p>
+
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.78 }}
+            className="mt-10 border border-white/10 bg-white/[0.02] p-5 sm:p-6"
+          >
+            <p className="text-[9px] uppercase tracking-[0.24em] text-white/35">How it works</p>
+            <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+              {[
+                { step: "1", title: "Enrol", text: "Create a free account and choose a programme." },
+                { step: "2", title: "Study and train", text: "Complete online modules and book a hands-on lab session." },
+                { step: "3", title: "Get certified", text: "Pass the assessment and receive a verifiable certificate." },
+              ].map((item) => (
+                <li key={item.step} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-accent/40 font-mono text-[10px] text-accent-soft">
+                    {item.step}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-white/85">{item.title}</p>
+                    <p className="mt-1 text-[12px] leading-relaxed text-white/45">{item.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </motion.div>
         </div>
 
         {/* Interactive HV system map */}

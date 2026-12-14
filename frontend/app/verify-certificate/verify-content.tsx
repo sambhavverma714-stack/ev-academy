@@ -1,22 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Zap, Search, CheckCircle, XCircle, Award } from 'lucide-react';
 import { certificatesApi } from '@/lib/api';
 
 export default function VerifyContent() {
-  const [certificateId, setCertificateId] = useState('');
+  const searchParams = useSearchParams();
+  const initialId = (searchParams.get('id') || '').trim();
+  const [certificateId, setCertificateId] = useState(initialId);
   const [status, setStatus] = useState<'idle' | 'loading' | 'valid' | 'invalid' | 'not-found'>('idle');
   const [certificate, setCertificate] = useState<any>(null);
+  const [autoRan, setAutoRan] = useState(false);
 
-  const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!certificateId.trim()) return;
-
+  const runVerify = async (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
     setStatus('loading');
     try {
-      const result = await certificatesApi.verify(certificateId);
+      const result = await certificatesApi.verify(trimmed);
       if (result.valid && result.certificate) {
         setCertificate(result.certificate);
         setStatus(result.certificate.revoked ? 'invalid' : 'valid');
@@ -26,6 +29,18 @@ export default function VerifyContent() {
     } catch (err) {
       setStatus('not-found');
     }
+  };
+
+  useEffect(() => {
+    if (initialId && !autoRan) {
+      setAutoRan(true);
+      void runVerify(initialId);
+    }
+  }, [initialId, autoRan]);
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runVerify(certificateId);
   };
 
   return (

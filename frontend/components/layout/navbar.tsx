@@ -203,7 +203,7 @@ function NavbarContent() {
               href="/auth/login"
               className="hidden text-[11px] font-medium uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white sm:block"
             >
-              Sign in
+              Log in
             </Link>
           )}
 
@@ -213,7 +213,7 @@ function NavbarContent() {
           >
             <span className="absolute inset-0 -translate-x-full bg-white transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0" />
             <span className="relative transition-colors duration-500 group-hover:text-ink">
-              Enrol now
+              {!loading && user ? "Enrol now" : "Create account"}
             </span>
             <ArrowUpRight className="relative h-3.5 w-3.5 transition-all duration-500 group-hover:text-ink" />
           </Link>
@@ -293,13 +293,13 @@ function NavbarContent() {
                   href={user ? (user.role === "admin" ? "/admin/dashboard" : "/student/dashboard") : "/auth/login"}
                   className="border border-white/20 py-3.5 text-center text-[11px] font-semibold uppercase tracking-[0.24em] text-white"
                 >
-                  {user ? "My academy" : "Sign in"}
+                  {user ? "My academy" : "Log in"}
                 </Link>
                 <Link
-                  href="/auth/register"
+                  href={user ? "/courses" : "/auth/register"}
                   className="bg-white py-3.5 text-center text-[11px] font-semibold uppercase tracking-[0.24em] text-ink"
                 >
-                  Create account
+                  {user ? "Browse programmes" : "Create account"}
                 </Link>
               </div>
             </div>

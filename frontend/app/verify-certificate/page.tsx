@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { JsonLd, breadcrumbSchema } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 import VerifyContent from "./verify-content";
@@ -18,7 +19,9 @@ export default function VerifyCertificatePage() {
           { name: "Verify a certificate", path: "/verify-certificate" },
         ])}
       />
-      <VerifyContent />
+      <Suspense fallback={<div className="min-h-screen bg-white" />}>
+        <VerifyContent />
+      </Suspense>
     </>
   );
 }

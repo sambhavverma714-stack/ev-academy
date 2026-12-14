@@ -53,7 +53,7 @@ function RegisterPageContent() {
 
   return (
     <div className="min-h-screen bg-soft-white flex items-center justify-center px-4 pb-16 pt-28">
-      <div className="max-w-md w-full">
+      <div className="w-full max-w-5xl">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center space-x-2 mb-6">
             <Zap className="h-10 w-10 text-blue-600" />
@@ -63,7 +63,39 @@ function RegisterPageContent() {
           <p className="text-gray-600">Start your EV training journey today</p>
         </div>
 
-        <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200">
+        <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
+          <aside className="order-1 rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">Free to create</p>
+            <h2 className="mt-3 text-2xl font-bold text-charcoal">Create your student account</h2>
+            <p className="mt-3 text-sm leading-relaxed text-gray-600">
+              Your account is free. You only pay when you choose to enrol in a programme.
+            </p>
+
+            <div className="mt-6">
+              <p className="text-sm font-semibold text-charcoal">What you get after signing up</p>
+              <ul className="mt-3 space-y-3 text-sm text-gray-600">
+                <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />A student dashboard with your programmes and progress.</li>
+                <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />Access to enrol, study modules, and take the final assessment.</li>
+                <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />The ability to book hands-on lab sessions.</li>
+                <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />A verifiable certificate when you pass a programme.</li>
+              </ul>
+            </div>
+
+            <div className="mt-6 rounded-lg bg-soft-white p-4">
+              <p className="text-sm font-semibold text-charcoal">Why we verify your email</p>
+              <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                After you register, we send a verification link to your email address. It confirms the address belongs to you and helps you recover access to your account.
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              <Link href="/faq" className="text-blue-600 hover:underline">Read FAQs</Link>
+              <Link href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</Link>
+              <Link href="/terms" className="text-blue-600 hover:underline">Terms of Service</Link>
+            </div>
+          </aside>
+
+          <div className="order-2 bg-white p-8 rounded-lg shadow-sm border border-gray-200">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm flex items-start space-x-2">
               <X className="h-5 w-5 flex-shrink-0 mt-0.5" />
@@ -194,6 +226,7 @@ function RegisterPageContent() {
                 Sign in
               </Link>
             </p>
+          </div>
           </div>
         </div>
       </div>
