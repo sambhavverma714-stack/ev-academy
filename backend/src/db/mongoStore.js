@@ -16,7 +16,8 @@ const SPEC = {
   payments: { name: 'payments', key: ['id'], dates: ['createdAt', 'paidAt'] },
   messages: { name: 'messages', key: ['id'], dates: ['createdAt'] },
   announcements: { name: 'announcements', key: ['id'], dates: ['createdAt'] },
-  reviews: { name: 'reviews', key: ['id'], dates: ['createdAt'] }
+  reviews: { name: 'reviews', key: ['id'], dates: ['createdAt'] },
+  posts: { name: 'posts', key: ['id'], dates: ['createdAt', 'updatedAt'] }
 };
 const PRICES = { name: 'courseprices' };
 const SECRETS = { name: 'appsecrets' };
@@ -141,7 +142,7 @@ async function connectMongoStore(uri) {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000, socketTimeoutMS: 45000 });
   // Load models so their indexes (unique id, email, userId+courseId) are created
   for (const m of ['User', 'CourseProgress', 'LabSession', 'LabBooking', 'Certificate', 'Payment',
-    'CoursePrice', 'Message', 'Announcement', 'Review']) {
+    'CoursePrice', 'Message', 'Announcement', 'Review', 'Post']) {
     const Model = require('./../models/' + m);
     await Model.init();
   }

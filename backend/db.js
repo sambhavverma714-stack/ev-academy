@@ -95,7 +95,8 @@ function buildSeed() {
     prices: {},
     messages: [],
     announcements: [],
-    reviews: []
+    reviews: [],
+    posts: []
   };
 }
 
@@ -111,6 +112,7 @@ function migrate(data) {
   data.messages = data.messages || [];
   data.announcements = data.announcements || [];
   data.reviews = data.reviews || [];
+  data.posts = data.posts || [];
   // Course content always follows courseContent.js. Fees come from the admin's settings.
   data.courses = COURSES.map(c => ({
     ...c,

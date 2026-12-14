@@ -11,6 +11,8 @@ const bookingRoutes = require('./routes/bookings');
 const certificateRoutes = require('./routes/certificates');
 const paymentRoutes = require('./routes/payments');
 const adminRoutes = require('./routes/admin');
+const adminBlogRoutes = require('./routes/adminBlog');
+const blogRoutes = require('./routes/blog');
 const siteRoutes = require('./routes/site');
 
 function createApp() {
@@ -71,7 +73,9 @@ function createApp() {
   app.use('/api/bookings', bookingRoutes);
   app.use('/api/certificates', certificateRoutes);
   app.use('/api/payments', paymentRoutes);
+  app.use('/api/admin/blog', adminBlogRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/blog', blogRoutes);
   app.use('/api/site', siteRoutes);
 
   app.get('/', (req, res) => {
