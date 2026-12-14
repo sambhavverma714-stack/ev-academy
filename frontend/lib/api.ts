@@ -258,6 +258,23 @@ export const adminApi = {
   getPayments: () =>
     request<{ payments: any[] }>('/api/admin/payments'),
 
+  // Blog
+  getBlogPosts: (params?: { status?: string; q?: string; page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set('status', params.status);
+    if (params?.q) qs.set('q', params.q);
+    if (params?.page) qs.set('page', String(params.page));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ posts: any[]; page: number; totalPages: number; total: number; counts: any }>(`/api/admin/blog${suffix}`);
+  },
+  getBlogPost: (id: string) => request<{ post: any }>(`/api/admin/blog/${id}`),
+  createBlogPost: (data: any) => request<{ post: any }>('/api/admin/blog', { method: 'POST', body: JSON.stringify(data) }),
+  updateBlogPost: (id: string, data: any) => request<{ post: any }>(`/api/admin/blog/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  publishBlogPost: (id: string) => request<{ post: any }>(`/api/admin/blog/${id}/publish`, { method: 'POST' }),
+  scheduleBlogPost: (id: string, publishAt: string) => request<{ post: any }>(`/api/admin/blog/${id}/schedule`, { method: 'POST', body: JSON.stringify({ publishAt }) }),
+  unpublishBlogPost: (id: string) => request<{ post: any }>(`/api/admin/blog/${id}/unpublish`, { method: 'POST' }),
+  deleteBlogPost: (id: string) => request<{ ok: boolean }>(`/api/admin/blog/${id}`, { method: 'DELETE' }),
+
   getCertificates: (search?: string) =>
     request<{ certificates: any[] }>('/api/admin/certificates?search=' + (search || '')),
 

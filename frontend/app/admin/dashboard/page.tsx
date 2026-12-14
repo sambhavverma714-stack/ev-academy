@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Zap, Users, BookOpen, Award, DollarSign, Calendar, MessageSquare, LogOut, Loader2, Shield } from 'lucide-react';
+import { Zap, Users, BookOpen, Award, DollarSign, Calendar, MessageSquare, LogOut, Loader2, Shield, FileText } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
 
@@ -133,6 +133,10 @@ export default function AdminDashboardPage() {
                     <Link href="/admin/certificates" className="p-3 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center">
                       <Award className="h-5 w-5 text-blue-600 mx-auto mb-1" />
                       <span className="text-sm">Certificates</span>
+                    </Link>
+                    <Link href="/admin/blog" className="p-3 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center">
+                      <FileText className="h-5 w-5 text-blue-600 mx-auto mb-1" />
+                      <span className="text-sm">Blog</span>
                     </Link>
                   </div>
                 </div>
