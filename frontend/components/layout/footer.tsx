@@ -18,6 +18,7 @@ const COLUMNS = [
       { label: "About", href: "/about" },
       { label: "Course catalogue", href: "/courses" },
       { label: "Verify a certificate", href: "/verify-certificate" },
+      { label: "Blog", href: "/blog" },
       { label: "FAQ", href: "/faq" },
       { label: "Mobile app", href: "/app" },
       { label: "Contact", href: "/contact" },

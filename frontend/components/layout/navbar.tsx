@@ -12,6 +12,7 @@ import { PROGRAMMES } from "@/lib/catalogue";
 const NAV_LINKS = [
   { href: "/courses", label: "Programmes" },
   { href: "/about", label: "Academy" },
+  { href: "/blog", label: "Blog" },
   { href: "/verify-certificate", label: "Verify" },
   { href: "/contact", label: "Contact" },
 ];

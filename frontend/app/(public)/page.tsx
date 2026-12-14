@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import HomeContent from "./home-content";
 import { JsonLd, faqSchema, organizationSchema } from "@/lib/jsonld";
 import { getCourse, getCourses } from "@/lib/courses-server";
+import { getBlogPosts } from "@/lib/blog-server";
 import { homeFaqs } from "@/lib/faq";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from "@/lib/site";
 
@@ -27,11 +28,12 @@ export default async function HomePage() {
     };
   });
   const faqs = homeFaqs(coursesWithModules);
+  const latestBlog = await getBlogPosts({ page: 1, limit: 3 });
 
   return (
     <>
       <JsonLd data={[organizationSchema(coursesWithModules), faqSchema(faqs)]} />
-      <HomeContent courses={coursesWithModules} faqs={faqs} />
+      <HomeContent courses={coursesWithModules} faqs={faqs} latestPosts={latestBlog.posts} />
     </>
   );
 }

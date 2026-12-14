@@ -1,0 +1,148 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight, Calendar, Clock, User } from "lucide-react";
+import { JsonLd, breadcrumbSchema } from "@/lib/jsonld";
+import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, SITE_NAME } from "@/lib/site";
+import { getBlogPost, getBlogPosts } from "@/lib/blog-server";
+import { MarkdownPreview } from "@/components/blog/markdown";
+
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getBlogPost(slug);
+  if (!post) return {};
+  const base = pageMetadata({
+    title: post.seoTitle || post.title,
+    description: post.seoDescription || post.excerpt,
+    path: `/blog/${post.slug}`,
+  });
+  return {
+    ...base,
+    openGraph: {
+      ...(base.openGraph || {}),
+      type: "article",
+      publishedTime: post.publishedAt || undefined,
+      modifiedTime: post.updatedAt || undefined,
+      authors: [post.authorName || SITE_NAME],
+      tags: post.tags,
+      images: post.coverImageUrl ? [{ url: post.coverImageUrl, alt: post.coverImageAlt || post.title }] : undefined,
+    },
+  };
+}
+
+function formatDate(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" });
+}
+
+async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = await getBlogPost(slug);
+  if (!post) notFound();
+
+  const relatedSource = post.tags[0] ? (await getBlogPosts({ page: 1, limit: 10, tag: post.tags[0] })).posts : (await getBlogPosts({ page: 1, limit: 4 })).posts;
+  const related = relatedSource.filter((p) => p.slug !== post.slug).slice(0, 3);
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.seoDescription || post.excerpt,
+    datePublished: post.publishedAt || undefined,
+    dateModified: post.updatedAt || post.publishedAt || undefined,
+    author: { "@type": "Person", name: post.authorName || SITE_NAME },
+    publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+    image: post.coverImageUrl ? [post.coverImageUrl] : undefined,
+    mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+    url: absoluteUrl(`/blog/${post.slug}`),
+  };
+
+  return (
+    <div className="min-h-screen bg-white">
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: post.title, path: `/blog/${post.slug}` },
+          ]),
+          articleJsonLd,
+        ]}
+      />
+
+      <article>
+        <header className="pt-32 pb-10 bg-soft-white border-b border-gray-200">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Link href="/blog" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 mb-6">
+              <ArrowLeft className="h-4 w-4" /> Back to blog
+            </Link>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {post.tags.map((tag) => (
+                <Link key={tag} href={`/blog?tag=${encodeURIComponent(tag)}`} className="text-xs uppercase tracking-wide text-blue-700 hover:underline">{tag}</Link>
+              ))}
+            </div>
+            <h1 className="text-4xl sm:text-5xl font-bold text-charcoal leading-tight">{post.title}</h1>
+            <p className="mt-5 text-xl text-gray-600 leading-relaxed">{post.excerpt}</p>
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-500">
+              <span className="inline-flex items-center gap-2"><User className="h-4 w-4" />{post.authorName || SITE_NAME}</span>
+              {post.publishedAt && <span className="inline-flex items-center gap-2"><Calendar className="h-4 w-4" />{formatDate(post.publishedAt)}</span>}
+              <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4" />{post.readingMinutes} min read</span>
+            </div>
+          </div>
+        </header>
+
+        {post.coverImageUrl && (
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-2 pt-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.coverImageUrl} alt={post.coverImageAlt || post.title} className="w-full rounded-lg border border-gray-200 object-cover max-h-[560px]" loading="eager" />
+          </div>
+        )}
+
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <MarkdownPreview content={post.content} />
+        </div>
+      </article>
+
+      {related.length > 0 && (
+        <section className="border-t border-gray-200 bg-soft-white py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 className="text-2xl font-bold text-charcoal mb-8">Related posts</h2>
+            <div className="grid gap-6 md:grid-cols-3">
+              {related.map((r) => (
+                <Link key={r.id} href={`/blog/${r.slug}`} className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-sm transition-shadow">
+                  <p className="text-xs text-gray-500">{formatDate(r.publishedAt)} · {r.readingMinutes} min read</p>
+                  <h3 className="mt-3 text-lg font-semibold text-charcoal">{r.title}</h3>
+                  <p className="mt-2 text-sm text-gray-600 line-clamp-3">{r.excerpt}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="border-t border-gray-200 py-16">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl font-bold text-charcoal">Ready to build real EV skills?</h2>
+          <p className="mt-4 text-gray-600 max-w-2xl mx-auto">Explore EV Academy programmes or create a free account to start learning.</p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link href="/courses" className="inline-flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 font-medium">Browse programmes <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/auth/register" className="inline-flex items-center justify-center gap-2 border border-gray-300 px-6 py-3 rounded-lg hover:bg-gray-50 font-medium text-charcoal">Create free account</Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-white pt-32"><div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-gray-500">Loading post…</div></div>}>
+      <BlogPostContent params={params} />
+    </Suspense>
+  );
+}

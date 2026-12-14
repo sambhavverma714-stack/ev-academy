@@ -85,6 +85,7 @@ const PRINCIPLES = [
 interface HomeContentProps {
   courses: SeoCourse[];
   faqs: FaqItem[];
+  latestPosts?: { id: string; title: string; slug: string; excerpt: string; publishedAt: string | null; readingMinutes: number; tags: string[] }[];
 }
 
 function VerifyForm() {
@@ -118,7 +119,7 @@ function VerifyForm() {
   );
 }
 
-export default function HomeContent({ courses: serverCourses, faqs }: HomeContentProps) {
+export default function HomeContent({ courses: serverCourses, faqs, latestPosts = [] }: HomeContentProps) {
   // Catalogue is rendered on the server (real API data); reviews are optional and load in the browser.
   const courses: CatalogueItem[] = serverCourses.map((c) => ({
     id: c.id,
@@ -747,6 +748,48 @@ export default function HomeContent({ courses: serverCourses, faqs }: HomeConten
           </div>
         </div>
       </section>
+
+      {latestPosts.length > 0 && (
+        <section className="border-t border-white/10 bg-[#070a0e] py-24">
+          <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
+            <Reveal>
+              <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="eyebrow text-white/35">From the blog</p>
+                  <h2 className="mt-5 display text-4xl text-white sm:text-5xl">Latest from the blog.</h2>
+                </div>
+                <Link href="/blog" className="group inline-flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/50 transition-colors hover:text-white">
+                  All posts
+                  <span className="flex h-9 w-9 items-center justify-center border border-white/15 transition-colors group-hover:border-white/50">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              </div>
+            </Reveal>
+            <div className="mt-12 grid gap-px bg-white/10 md:grid-cols-3">
+              {latestPosts.slice(0, 3).map((post) => (
+                <Reveal key={post.id} className="bg-[#070a0e]">
+                  <Link href={`/blog/${post.slug}`} className="group flex h-full flex-col justify-between bg-[#080b10] p-7 transition-colors hover:bg-[#0b0f15]">
+                    <div>
+                      <div className="flex flex-wrap gap-2">
+                        {post.tags.slice(0, 2).map((tag) => (
+                          <span key={tag} className="text-[9px] uppercase tracking-[0.18em] text-accent-soft/80">{tag}</span>
+                        ))}
+                      </div>
+                      <h3 className="mt-5 text-xl font-medium leading-snug tracking-tight text-white/90 group-hover:text-white">{post.title}</h3>
+                      <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-white/45">{post.excerpt}</p>
+                    </div>
+                    <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-4 text-[10px] uppercase tracking-[0.16em] text-white/35">
+                      <span>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" }) : ""}</span>
+                      <span>{post.readingMinutes} min read</span>
+                    </div>
+                  </Link>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <GetTheApp />
 
