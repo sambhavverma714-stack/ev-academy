@@ -21,7 +21,10 @@ if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_SITE_URL) 
   );
 }
 
-export const absoluteUrl = (path = "/") => SITE_URL + (path.startsWith("/") ? path : `/${path}`);
+export const absoluteUrl = (path = "/") => {
+  if (/^https?:\/\//i.test(path)) return path;
+  return SITE_URL + (path.startsWith("/") ? path : `/${path}`);
+};
 
 // Cuts text at a word boundary so meta descriptions stay within ~160 characters.
 export function truncate(text: string, max = 158): string {

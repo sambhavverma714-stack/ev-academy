@@ -234,13 +234,34 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2">
-              <Field label="Cover image URL (https)" htmlFor="coverImageUrl" error={fieldErrors.coverImageUrl}>
-                <input id="coverImageUrl" value={form.coverImageUrl} onChange={(e) => set('coverImageUrl', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="https://..." />
-              </Field>
-              <Field label="Cover image alt text" htmlFor="coverImageAlt" error={fieldErrors.coverImageAlt} hint="Required when a cover image is set.">
-                <input id="coverImageAlt" value={form.coverImageAlt} onChange={(e) => set('coverImageAlt', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="Describe the image" />
-              </Field>
+            <div className="space-y-4">
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field label="Cover image URL (https or /path)" htmlFor="coverImageUrl" error={fieldErrors.coverImageUrl} hint="Paste an https image URL or an internal path starting with /. Leave empty to use the generated cover.">
+                  <input id="coverImageUrl" value={form.coverImageUrl} onChange={(e) => set('coverImageUrl', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="https://... or /blog/slug/opengraph-image" />
+                </Field>
+                <Field label="Cover image alt text" htmlFor="coverImageAlt" error={fieldErrors.coverImageAlt} hint="Required when a cover image is set. Leave empty to use the generated cover alt text.">
+                  <input id="coverImageAlt" value={form.coverImageAlt} onChange={(e) => set('coverImageAlt', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="Describe the image" />
+                </Field>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" disabled className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-500 bg-gray-50 cursor-not-allowed" title="Upload cover will be wired to the media library in Phase 2.">Upload cover (media library coming in Phase 2)</button>
+                {form.coverImageUrl && <button type="button" onClick={() => { set('coverImageUrl', ''); set('coverImageAlt', ''); }} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">Remove cover image</button>}
+              </div>
+              <div>
+                <p className="block text-sm font-medium text-gray-700 mb-2">Cover preview</p>
+                <div className="relative aspect-[1200/630] w-full max-w-2xl overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.coverImageUrl || (form.slug ? `/blog/${encodeURIComponent(form.slug)}/opengraph-image` : '/blog/cover-preview/opengraph-image')}
+                    alt={form.coverImageAlt || (form.title ? `Cover illustration for ${form.title}` : 'Blog cover preview')}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="mt-2 text-xs text-gray-500">
+                  {form.coverImageUrl ? 'Showing the uploaded cover image.' : 'No uploaded cover image. The generated branded cover will be used automatically.'}
+                </p>
+              </div>
             </div>
 
             <Field label="Tags" htmlFor="tags" hint="Comma-separated. Up to 8 tags.">

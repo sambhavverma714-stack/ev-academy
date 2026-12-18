@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { getBlogPosts, getBlogTags } from "@/lib/blog-server";
+import { blogCoverAlt, blogCoverUrl, getBlogPosts, getBlogTags } from "@/lib/blog-server";
 
 function formatDate(iso?: string | null) {
   if (!iso) return "";
@@ -64,14 +64,16 @@ export default async function BlogListContent({
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
               {posts.map((post) => (
                 <article key={post.id} className="border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-sm transition-shadow">
-                  {post.coverImageUrl ? (
-                    <Link href={`/blog/${post.slug}`} className="block aspect-[16/9] bg-gray-100 relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={post.coverImageUrl} alt={post.coverImageAlt || post.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                    </Link>
-                  ) : (
-                    <Link href={`/blog/${post.slug}`} className="block aspect-[16/9] bg-soft-white border-b border-gray-200 flex items-center justify-center text-gray-400 text-sm">EV Academy Blog</Link>
-                  )}
+                  <Link href={`/blog/${post.slug}`} className="block aspect-[16/9] bg-gray-100 relative overflow-hidden">
+                    <Image
+                      src={blogCoverUrl(post)}
+                      alt={blogCoverAlt(post)}
+                      fill
+                      loading="lazy"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      className="object-cover"
+                    />
+                  </Link>
                   <div className="p-6">
                     <div className="flex flex-wrap gap-2 mb-3">
                       {post.tags.slice(0, 3).map((t) => (

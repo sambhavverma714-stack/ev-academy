@@ -124,6 +124,15 @@ function isHttpsUrl(value) {
   }
 }
 
+function isInternalImagePath(value) {
+  const v = String(value || '');
+  return v.startsWith('/') && !v.startsWith('//') && !/[\\\s]/.test(v);
+}
+
+function isAllowedCoverImageUrl(value) {
+  return isHttpsUrl(value) || isInternalImagePath(value);
+}
+
 function validatePostInput(body, { partial = false } = {}) {
   const errors = {};
   const data = {};
@@ -163,7 +172,7 @@ function validatePostInput(body, { partial = false } = {}) {
     const coverImageUrl = String(body.coverImageUrl ?? '').trim();
     const coverImageAlt = String(body.coverImageAlt ?? '').trim();
     if (coverImageUrl) {
-      if (!isHttpsUrl(coverImageUrl)) errors.coverImageUrl = 'Cover image URL must be a valid https URL';
+      if (!isAllowedCoverImageUrl(coverImageUrl)) errors.coverImageUrl = 'Cover image must be a valid https URL or an internal path starting with /';
       else data.coverImageUrl = coverImageUrl;
       if (!coverImageAlt) errors.coverImageAlt = 'Alt text is required when a cover image is set';
       else if (coverImageAlt.length > 160) errors.coverImageAlt = 'Alt text must be 160 characters or fewer';

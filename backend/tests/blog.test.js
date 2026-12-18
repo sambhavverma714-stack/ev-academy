@@ -114,6 +114,15 @@ test('duplicate slug gives 409 and invalid input is rejected', async () => {
   assert.ok(badCover.data.errors.coverImageAlt);
 });
 
+test('cover image allows https or internal relative path', async () => {
+  const rel = await call('POST', '/api/admin/blog', validPost({ title: 'Relative Cover', slug: 'relative-cover', coverImageUrl: '/blog/relative-cover/opengraph-image', coverImageAlt: 'Cover illustration for Relative Cover' }), tokens.admin);
+  assert.equal(rel.status, 201);
+  assert.equal(rel.data.post.coverImageUrl, '/blog/relative-cover/opengraph-image');
+
+  const bad = await call('POST', '/api/admin/blog', validPost({ title: 'Bad', slug: 'bad-cover', coverImageUrl: 'javascript:alert(1)', coverImageAlt: 'x' }), tokens.admin);
+  assert.equal(bad.status, 400);
+});
+
 test('future scheduled post is hidden, past scheduled post is public; publishedAt is set once', async () => {
   const created = await call('POST', '/api/admin/blog', validPost({ title: 'Scheduled Post', slug: 'scheduled-post', tags: ['Safety'] }), tokens.admin);
   assert.equal(created.status, 201);

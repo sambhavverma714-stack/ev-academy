@@ -21,6 +21,17 @@ export interface BlogPost extends BlogPostSummary {
   seoDescription: string;
 }
 
+export function blogCoverUrl(post: Pick<BlogPostSummary, "slug" | "coverImageUrl">): string {
+  return post.coverImageUrl || `/blog/${encodeURIComponent(post.slug)}/opengraph-image`;
+}
+
+export function blogCoverAlt(post: Pick<BlogPostSummary, "title" | "coverImageAlt" | "coverImageUrl">): string {
+  const alt = (post.coverImageAlt || "").trim();
+  if (alt) return alt;
+  return `Cover illustration for ${post.title}`;
+}
+
+
 export interface BlogListResult {
   posts: BlogPostSummary[];
   page: number;

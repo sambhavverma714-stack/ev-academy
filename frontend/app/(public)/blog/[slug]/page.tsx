@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Calendar, Clock, User } from "lucide-react";
 import { JsonLd, breadcrumbSchema } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
-import { getBlogPost, getBlogPosts } from "@/lib/blog-server";
+import { blogCoverAlt, blogCoverUrl, getBlogPost, getBlogPosts } from "@/lib/blog-server";
 import { MarkdownPreview } from "@/components/blog/markdown";
 
 
@@ -19,6 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: post.seoDescription || post.excerpt,
     path: `/blog/${post.slug}`,
   });
+  const coverUrl = post.coverImageUrl ? absoluteUrl(post.coverImageUrl) : undefined;
+  const coverAlt = post.coverImageUrl ? (post.coverImageAlt || post.title) : undefined;
   return {
     ...base,
     openGraph: {
@@ -28,7 +31,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       modifiedTime: post.updatedAt || undefined,
       authors: [post.authorName || SITE_NAME],
       tags: post.tags,
-      images: post.coverImageUrl ? [{ url: post.coverImageUrl, alt: post.coverImageAlt || post.title }] : undefined,
+      ...(coverUrl ? { images: [{ url: coverUrl, alt: coverAlt || post.title }] } : {}),
+    },
+    twitter: {
+      ...(base.twitter || {}),
+      card: "summary_large_image",
+      ...(coverUrl ? { images: [coverUrl] } : {}),
     },
   };
 }
@@ -48,6 +56,7 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
   const relatedSource = post.tags[0] ? (await getBlogPosts({ page: 1, limit: 10, tag: post.tags[0] })).posts : (await getBlogPosts({ page: 1, limit: 4 })).posts;
   const related = relatedSource.filter((p) => p.slug !== post.slug).slice(0, 3);
 
+  const coverImage = absoluteUrl(blogCoverUrl(post));
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -57,7 +66,7 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
     dateModified: post.updatedAt || post.publishedAt || undefined,
     author: { "@type": "Person", name: post.authorName || SITE_NAME },
     publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
-    image: post.coverImageUrl ? [post.coverImageUrl] : undefined,
+    image: [coverImage],
     mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
     url: absoluteUrl(`/blog/${post.slug}`),
   };
@@ -96,12 +105,18 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
           </div>
         </header>
 
-        {post.coverImageUrl && (
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-2 pt-8">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={post.coverImageUrl} alt={post.coverImageAlt || post.title} className="w-full rounded-lg border border-gray-200 object-cover max-h-[560px]" loading="eager" />
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-2 pt-8">
+          <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
+            <Image
+              src={blogCoverUrl(post)}
+              alt={blogCoverAlt(post)}
+              fill
+              priority
+              sizes="(max-width: 1280px) 100vw, 1200px"
+              className="object-cover"
+            />
           </div>
-        )}
+        </div>
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <MarkdownPreview content={post.content} />
