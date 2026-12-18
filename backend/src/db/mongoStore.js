@@ -17,7 +17,20 @@ const SPEC = {
   messages: { name: 'messages', key: ['id'], dates: ['createdAt'] },
   announcements: { name: 'announcements', key: ['id'], dates: ['createdAt'] },
   reviews: { name: 'reviews', key: ['id'], dates: ['createdAt'] },
-  posts: { name: 'posts', key: ['id'], dates: ['createdAt', 'updatedAt'] }
+  posts: { name: 'posts', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  media: { name: 'media', key: ['id'], dates: ['createdAt'] },
+  teamMembers: { name: 'teammembers', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  milestones: { name: 'milestones', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  achievements: { name: 'achievements', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  services: { name: 'services', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  partners: { name: 'partners', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  testimonials: { name: 'testimonials', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  faqs: { name: 'faqs', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  jobs: { name: 'jobs', key: ['id'], dates: ['createdAt', 'updatedAt', 'closingDate'] },
+  applications: { name: 'applications', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  enquiries: { name: 'enquiries', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  auditLog: { name: 'auditlog', key: ['id'], dates: ['createdAt'] },
+  pages: { name: 'pages', key: ['id'], dates: ['createdAt', 'updatedAt'] }
 };
 const PRICES = { name: 'courseprices' };
 const SECRETS = { name: 'appsecrets' };
@@ -71,6 +84,11 @@ function createMongoStore(getCollection) {
     data.secrets = {};
     for (const s of secretDocs) data.secrets[s.key] = s.value;
     snapshots.secrets = new Map(Object.entries(data.secrets).map(([k, v]) => [k, String(v)]));
+
+    const ssDocs = await getCollection('sitesettings').find({ key: 'siteSettings' }).toArray();
+    const ss = ssDocs[0];
+    data.siteSettings = ss ? (ss.value ?? null) : null;
+    snapshots.siteSettings = stable(data.siteSettings ?? null);
     return data;
   }
 
@@ -131,6 +149,18 @@ function createMongoStore(getCollection) {
     }
     await bulk(SECRETS.name, secretOps);
     snapshots.secrets = new Map(Object.entries(secrets).map(([k, v]) => [k, String(v)]));
+
+    const ssNow = stable(data.siteSettings ?? null);
+    if (ssNow !== snapshots.siteSettings) {
+      const ops = [];
+      if (data.siteSettings == null) {
+        ops.push({ deleteOne: { filter: { key: 'siteSettings' } } });
+      } else {
+        ops.push({ replaceOne: { filter: { key: 'siteSettings' }, replacement: { key: 'siteSettings', value: data.siteSettings }, upsert: true } });
+      }
+      await bulk('sitesettings', ops);
+      snapshots.siteSettings = ssNow;
+    }
   }
 
   return { load, save, isEmpty, id: crypto.randomBytes(2).toString('hex') };

@@ -14,6 +14,11 @@ const adminRoutes = require('./routes/admin');
 const adminBlogRoutes = require('./routes/adminBlog');
 const blogRoutes = require('./routes/blog');
 const siteRoutes = require('./routes/site');
+const cmsPublicRoutes = require('./routes/cms-public');
+const cmsAdminRoutes = require('./routes/cms-admin');
+const cmsFormRoutes = require('./routes/cms-forms');
+const mediaRoutes = require('./routes/media');
+const staffRoutes = require('./routes/staff');
 
 function createApp() {
   const app = express();
@@ -77,6 +82,11 @@ function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/blog', blogRoutes);
   app.use('/api/site', siteRoutes);
+  app.use('/api/cms', cmsFormRoutes);
+  app.use('/api/cms', cmsPublicRoutes);
+  app.use('/api/admin/cms', cmsAdminRoutes);
+  app.use('/api/admin/media', mediaRoutes);
+  app.use('/api/admin/staff', staffRoutes);
 
   app.get('/', (req, res) => {
     res.json({ service: 'EV Academy API', status: 'ok', health: '/healthz' });

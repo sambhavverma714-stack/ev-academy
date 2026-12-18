@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
-const { authRequired, adminOnly } = require('../middleware/auth');
+const { authRequired } = require('../middleware/auth');
+const { requirePermission } = require('../middleware/permissions');
 const { rateLimit } = require('../middleware/rateLimit');
 const {
   adminPostView,
@@ -12,7 +13,7 @@ const {
 } = require('../blog');
 
 const router = express.Router();
-router.use(authRequired, adminOnly);
+router.use(authRequired, requirePermission('blog.manage'));
 router.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200 }));
 
 function findPost(data, id) {

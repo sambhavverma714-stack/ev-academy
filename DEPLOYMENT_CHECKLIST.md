@@ -66,7 +66,24 @@ Set in `app.json`/`app.config.*` env handling or EAS Secrets/variables as approp
 - Deep link related values for native builds are configured in `app.json` / EAS and must align with the web `.well-known` files when using https app links (see `mobile/DEEP_LINKS.md`).
 
 ## Blog
-- No new environment variables are required.
+- No new environment variables are required for blog itself.
 - Blog posts are stored in the same database (MongoDB/JSON store) as the rest of the app.
-- Cover images are external https URLs only (no file upload/storage).
+- Cover images: uploaded coverImageUrl wins; otherwise a generated branded cover is used (`/blog/[slug]/opengraph-image`). coverImageUrl may be an https URL or an internal path starting with `/`.
 - Scheduled posts become public automatically when `publishAt` passes (no cron job needed).
+
+## CMS (admin-managed pages/content)
+
+**Backend (Render)**
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — optional but recommended. Enables admin Media Library uploads (images 5MB jpg/png/webp, videos 50MB mp4/webm, PDFs 5MB). If unset, admins can still paste https image URLs.
+- `FRONTEND_URL` — deployed Next.js site URL (e.g. `https://ev-academy-1fed.vercel.app`). Used by backend to trigger cache revalidation after CMS changes.
+- `REVALIDATE_SECRET` — long random secret shared with frontend. Backend sends it when calling the frontend revalidation route.
+- `NOTIFY_EMAIL` — optional inbox for contact enquiry and career application notifications.
+
+**Frontend (Vercel)**
+- `REVALIDATE_SECRET` — same value as backend. Secures `POST /api/revalidate`.
+
+**Notes**
+- Admin updates appear on the live site automatically when FRONTEND_URL + REVALIDATE_SECRET are configured on both sides. Without them, cached public pages refresh within ~5 minutes (cacheLife fallback).
+- Run the CMS seed script once after deploy (see `docs/CMS_GUIDE.md` / final report). Never commit credentials.
+- Render disk is temporary: no local file uploads. Media uses Cloudinary or https URLs.
+

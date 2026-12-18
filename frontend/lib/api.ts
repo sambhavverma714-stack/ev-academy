@@ -356,4 +356,70 @@ export const adminApi = {
     }),
 };
 
+
+export const cmsApi = {
+  getSettings: () => request<{ settings: any }>('/api/cms/settings'),
+  getServices: () => request<{ services: any[] }>('/api/cms/services'),
+  getService: (slug: string) => request<{ service: any }>(`/api/cms/services/${encodeURIComponent(slug)}`),
+  getPartners: () => request<{ partners: any[] }>('/api/cms/partners'),
+  getTestimonials: () => request<{ testimonials: any[] }>('/api/cms/testimonials'),
+  getFaqs: () => request<{ faqs: any[] }>('/api/cms/faqs'),
+  getTeam: () => request<{ team: any[] }>('/api/cms/team'),
+  getMilestones: () => request<{ milestones: any[] }>('/api/cms/milestones'),
+  getAchievements: () => request<{ achievements: any[] }>('/api/cms/achievements'),
+  getJobs: () => request<{ jobs: any[] }>('/api/cms/jobs'),
+  getJob: (slug: string) => request<{ job: any }>(`/api/cms/jobs/${encodeURIComponent(slug)}`),
+  getPage: (slug: string) => request<{ page: any }>(`/api/cms/pages/${encodeURIComponent(slug)}`),
+  submitEnquiry: (body: any) => request<{ ok: boolean }>('/api/cms/enquiries', { method: 'POST', body: JSON.stringify(body) }),
+  applyJob: (slug: string, body: any) => request<{ ok: boolean }>(`/api/cms/jobs/${encodeURIComponent(slug)}/apply`, { method: 'POST', body: JSON.stringify(body) }),
+  applyTalentPool: (body: any) => request<{ ok: boolean }>('/api/cms/careers/talent-pool', { method: 'POST', body: JSON.stringify(body) }),
+};
+
+function cmsAdmin(path: string) { return `/api/admin/cms${path}`; }
+
+export const cmsAdminApi = {
+  getSettings: () => request<{ settings: any }>(cmsAdmin('/settings')),
+  saveSettings: (body: any) => request<{ settings: any }>(cmsAdmin('/settings'), { method: 'PUT', body: JSON.stringify(body) }),
+  list: (collection: string) => request<{ items: any[] }>(cmsAdmin(`/${collection}`)),
+  get: (collection: string, id: string) => request<{ item: any }>(cmsAdmin(`/${collection}/${encodeURIComponent(id)}`)),
+  create: (collection: string, body: any) => request<{ item: any }>(cmsAdmin(`/${collection}`), { method: 'POST', body: JSON.stringify(body) }),
+  update: (collection: string, id: string, body: any) => request<{ item: any }>(cmsAdmin(`/${collection}/${encodeURIComponent(id)}`), { method: 'PUT', body: JSON.stringify(body) }),
+  remove: (collection: string, id: string) => request<{ ok: boolean }>(cmsAdmin(`/${collection}/${encodeURIComponent(id)}`), { method: 'DELETE' }),
+  listEnquiries: (status?: string) => request<{ items: any[] }>(cmsAdmin(`/enquiries${status ? `?status=${encodeURIComponent(status)}` : ''}`)),
+  updateEnquiry: (id: string, body: any) => request<{ item: any }>(cmsAdmin(`/enquiries/${encodeURIComponent(id)}`), { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteEnquiry: (id: string) => request<{ ok: boolean }>(cmsAdmin(`/enquiries/${encodeURIComponent(id)}`), { method: 'DELETE' }),
+  listApplications: (opts?: { status?: string; jobId?: string }) => {
+    const qs = new URLSearchParams();
+    if (opts?.status) qs.set('status', opts.status);
+    if (opts?.jobId) qs.set('jobId', opts.jobId);
+    const q = qs.toString();
+    return request<{ items: any[] }>(cmsAdmin(`/applications${q ? `?${q}` : ''}`));
+  },
+  updateApplication: (id: string, body: any) => request<{ item: any }>(cmsAdmin(`/applications/${encodeURIComponent(id)}`), { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteApplication: (id: string) => request<{ ok: boolean }>(cmsAdmin(`/applications/${encodeURIComponent(id)}`), { method: 'DELETE' }),
+  getAudit: (collection?: string) => request<{ items: any[] }>(cmsAdmin(`/audit${collection ? `?collection=${encodeURIComponent(collection)}` : ''}`)),
+};
+
+export const mediaApi = {
+  config: () => request<{ configured: boolean; cloudName: string; accept: string }>('/api/admin/media/config'),
+  sign: (body: any) => request<any>('/api/admin/media/sign', { method: 'POST', body: JSON.stringify(body) }),
+  list: (opts?: { q?: string; kind?: string }) => {
+    const qs = new URLSearchParams();
+    if (opts?.q) qs.set('q', opts.q);
+    if (opts?.kind) qs.set('kind', opts.kind);
+    const q = qs.toString();
+    return request<{ items: any[] }>(`/api/admin/media${q ? `?${q}` : ''}`);
+  },
+  create: (body: any) => request<{ asset: any }>('/api/admin/media', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id: string, body: any) => request<{ asset: any }>(`/api/admin/media/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  remove: (id: string) => request<{ ok: boolean }>(`/api/admin/media/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+};
+
+export const staffApi = {
+  list: () => request<{ staff: any[] }>('/api/admin/staff'),
+  create: (body: any) => request<{ user: any; temporaryPassword: string }>('/api/admin/staff', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id: string, body: any) => request<{ user: any }>(`/api/admin/staff/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+};
+
 export { ApiError };
+

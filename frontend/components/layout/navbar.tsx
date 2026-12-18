@@ -11,10 +11,18 @@ import { PROGRAMMES } from "@/lib/catalogue";
 
 const NAV_LINKS = [
   { href: "/courses", label: "Programmes" },
-  { href: "/about", label: "Academy" },
+  { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },
-  { href: "/verify-certificate", label: "Verify" },
+  { href: "/careers", label: "Careers" },
   { href: "/contact", label: "Contact" },
+];
+
+const MORE_LINKS = [
+  { href: "/services", label: "Services" },
+  { href: "/partners", label: "Clients & Partners" },
+  { href: "/testimonials", label: "Testimonials" },
+  { href: "/faq", label: "FAQs" },
+  { href: "/verify-certificate", label: "Verify certificate" },
 ];
 
 function Mark() {
@@ -189,12 +197,32 @@ function NavbarContent() {
               {link.label}
             </Link>
           ))}
+
+          <div className="relative group">
+            <button
+              type="button"
+              className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-white/55 transition-colors hover:text-white"
+              aria-haspopup="true"
+            >
+              More
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+            <div className="absolute -left-4 top-full hidden w-[240px] pt-6 group-hover:block group-focus-within:block">
+              <div className="border border-white/10 bg-[#080b10]/95 p-2 shadow-[0_40px_80px_-40px_rgba(0,0,0,1)] backdrop-blur-2xl">
+                {MORE_LINKS.map((link) => (
+                  <Link key={link.href} href={link.href} className="block px-4 py-3 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
         </nav>
 
         <div className="flex items-center gap-3">
           {!loading && user ? (
             <Link
-              href={user.role === "admin" ? "/admin/dashboard" : "/student/dashboard"}
+              href={["admin","editor","hr","support"].includes(user.role) ? "/admin/dashboard" : "/student/dashboard"}
               className="hidden text-[11px] font-medium uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white sm:block"
             >
               My academy
@@ -287,11 +315,20 @@ function NavbarContent() {
                     {link.label}
                   </Link>
                 ))}
+                {MORE_LINKS.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="block border-b border-white/8 py-4 text-lg font-medium text-white/90"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
               </div>
 
               <div className="mt-10 grid gap-3">
                 <Link
-                  href={user ? (user.role === "admin" ? "/admin/dashboard" : "/student/dashboard") : "/auth/login"}
+                  href={user ? (["admin","editor","hr","support"].includes(user.role) ? "/admin/dashboard" : "/student/dashboard") : "/auth/login"}
                   className="border border-white/20 py-3.5 text-center text-[11px] font-semibold uppercase tracking-[0.24em] text-white"
                 >
                   {user ? "My academy" : "Log in"}

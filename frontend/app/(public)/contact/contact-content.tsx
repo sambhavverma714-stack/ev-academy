@@ -1,17 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { Zap, Mail, Phone, MapPin, Send } from 'lucide-react';
-import { siteApi } from '@/lib/api';
+import { Mail, Phone, MapPin, Send } from 'lucide-react';
+import { cmsApi } from '@/lib/api';
 
 export default function ContactContent() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: ''
-  });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '', consent: false, website: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [error, setError] = useState('');
 
@@ -19,37 +13,35 @@ export default function ContactContent() {
     e.preventDefault();
     setStatus('submitting');
     setError('');
-
     try {
-      await siteApi.contact(formData.name, formData.email, formData.subject, formData.message);
+      await cmsApi.submitEnquiry(formData);
       setStatus('success');
-      setFormData({ name: '', email: '', subject: '', message: '' });
+      setFormData({ name: '', email: '', phone: '', subject: '', message: '', consent: false, website: '' });
     } catch (err: any) {
       setStatus('error');
       setError(err.message || 'Failed to send message. Please try again.');
     }
   };
 
+  const set = (k: string, v: any) => setFormData((f) => ({ ...f, [k]: v }));
+
   return (
     <div className="min-h-screen bg-white">
-{/* Hero */}
       <section className="pt-32 pb-16 bg-soft-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="text-4xl font-bold text-charcoal mb-4">Contact Us</h1>
-          <p className="text-xl text-gray-600">Have questions? We'd love to hear from you.</p>
+          <p className="text-xl text-gray-600">Have questions? We&apos;d love to hear from you.</p>
         </div>
       </section>
 
-      {/* Contact Form */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12">
-            {/* Contact Info */}
             <div>
               <h2 className="text-2xl font-bold text-charcoal mb-6">Get in Touch</h2>
               <p className="text-gray-600 mb-8">
                 Whether you have questions about our courses, need help with your account,
-                or want to discuss corporate training, our team is here to help.
+                or want to discuss training, our team is here to help.
               </p>
 
               {(() => {
@@ -61,9 +53,7 @@ export default function ContactContent() {
                   phone ? { icon: Phone, label: 'Phone', lines: [phone] } : null,
                   address ? { icon: MapPin, label: 'Address', lines: address.split('\n').map((l) => l.trim()).filter(Boolean) } : null,
                 ].filter((item): item is { icon: typeof Mail; label: string; lines: string[] } => item !== null);
-
-                if (items.length === 0) return null;
-
+                if (items.length === 0) return <p className="text-gray-500">Contact details will appear here once configured by the admin team.</p>;
                 return (
                   <div className="space-y-6">
                     {items.map((item) => (
@@ -75,10 +65,7 @@ export default function ContactContent() {
                           <h3 className="font-semibold text-charcoal">{item.label}</h3>
                           <p className="text-gray-600">
                             {item.lines.map((line, i) => (
-                              <span key={i}>
-                                {line}
-                                {i < item.lines.length - 1 ? <br /> : null}
-                              </span>
+                              <span key={i}>{line}{i < item.lines.length - 1 ? <br /> : null}</span>
                             ))}
                           </p>
                         </div>
@@ -89,95 +76,43 @@ export default function ContactContent() {
               })()}
             </div>
 
-            {/* Form */}
             <div className="bg-soft-white p-8 rounded-lg">
               <h2 className="text-2xl font-bold text-charcoal mb-6">Send us a Message</h2>
+              {status === 'success' && <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">Thank you for your message! We&apos;ll get back to you soon.</div>}
+              {status === 'error' && <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">{error}</div>}
 
-              {status === 'success' && (
-                <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
-                  Thank you for your message! We'll get back to you soon.
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="hidden" aria-hidden="true">
+                  <label>Website<input tabIndex={-1} autoComplete="off" value={formData.website} onChange={(e) => set('website', e.target.value)} /></label>
                 </div>
-              )}
-
-              {status === 'error' && (
-                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">
-                  {error}
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Your name"
-                  />
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                  <input type="text" id="name" required value={formData.name} onChange={(e) => set('name', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Your name" />
                 </div>
-
+                <div className="grid sm:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">Email Address *</label>
+                    <input type="email" id="email" required value={formData.email} onChange={(e) => set('email', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="your@email.com" />
+                  </div>
+                  <div>
+                    <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">Phone (optional)</label>
+                    <input type="tel" id="phone" value={formData.phone} onChange={(e) => set('phone', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Phone number" />
+                  </div>
+                </div>
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="your@email.com"
-                  />
+                  <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">Subject *</label>
+                  <input type="text" id="subject" required value={formData.subject} onChange={(e) => set('subject', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="What's this about?" />
                 </div>
-
                 <div>
-                  <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    id="subject"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="What's this about?"
-                  />
+                  <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">Message *</label>
+                  <textarea id="message" required rows={5} value={formData.message} onChange={(e) => set('message', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="How can we help you?" />
                 </div>
-
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
-                    Message
-                  </label>
-                  <textarea
-                    id="message"
-                    required
-                    rows={5}
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                    placeholder="How can we help you?"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={status === 'submitting'}
-                  className="w-full flex items-center justify-center space-x-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {status === 'submitting' ? (
-                    <>Sending...</>
-                  ) : (
-                    <>
-                      <Send className="h-5 w-5" />
-                      <span>Send Message</span>
-                    </>
-                  )}
+                <label className="flex items-start gap-3 text-sm text-gray-600">
+                  <input type="checkbox" checked={formData.consent} onChange={(e) => set('consent', e.target.checked)} required className="mt-1" />
+                  <span>I consent to EV Academy storing this information to respond to my enquiry. *</span>
+                </label>
+                <button type="submit" disabled={status === 'submitting'} className="w-full flex items-center justify-center space-x-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                  {status === 'submitting' ? <>Sending...</> : <><Send className="h-5 w-5" /><span>Send Message</span></>}
                 </button>
               </form>
             </div>

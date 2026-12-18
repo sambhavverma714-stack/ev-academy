@@ -3,6 +3,7 @@ import { FaqList } from "@/components/seo/faq-list";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd, breadcrumbSchema, faqSchema } from "@/lib/jsonld";
 import { getCourses } from "@/lib/courses-server";
+import { getCmsFaqs } from "@/lib/cms-server";
 import { siteFaqs } from "@/lib/faq";
 import { pageMetadata } from "@/lib/seo";
 
@@ -14,8 +15,10 @@ export const metadata = pageMetadata({
 });
 
 export default async function FaqPage() {
-  const courses = await getCourses();
-  const faqs = siteFaqs(courses);
+  const [courses, cmsFaqs] = await Promise.all([getCourses(), getCmsFaqs()]);
+  const faqs = cmsFaqs.length > 0
+    ? cmsFaqs.map((f: any) => ({ question: f.question, answer: f.answer, category: f.category || 'General' }))
+    : siteFaqs(courses);
 
   return (
     <div className="bg-ink">

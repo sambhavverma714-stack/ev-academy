@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd, breadcrumbSchema } from "@/lib/jsonld";
 import { getCourses } from "@/lib/courses-server";
+import { getCmsAchievements, getCmsMilestones, getCmsTeam, getSiteSettings } from "@/lib/cms-server";
 import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/site";
 import { formatRupees } from "@/lib/utils";
@@ -15,7 +16,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function AboutPage() {
-  const courses = await getCourses();
+  const [courses, settings, team, milestones, achievements] = await Promise.all([getCourses(), getSiteSettings(), getCmsTeam(), getCmsMilestones(), getCmsAchievements()]);
   const modules = courses.reduce((n, c) => n + c.moduleCount, 0);
   const hours = courses.reduce((n, c) => n + c.hours, 0);
   const passMarks = Array.from(new Set(courses.map((c) => c.passingScore)));
@@ -118,6 +119,70 @@ export default async function AboutPage() {
           ))}
         </ol>
       </section>
+
+      {(settings?.mission || settings?.vision) && (
+        <section className="border-t border-white/10 bg-[#070a0e]">
+          <div className="mx-auto max-w-[1400px] px-5 py-20 sm:px-8 sm:py-24 grid gap-10 md:grid-cols-2">
+            {settings?.mission && <div><p className="eyebrow text-accent-soft">Mission</p><h2 className="mt-4 display text-3xl text-white">Our mission</h2><p className="mt-5 text-white/60 leading-relaxed">{settings.mission}</p></div>}
+            {settings?.vision && <div><p className="eyebrow text-accent-soft">Vision</p><h2 className="mt-4 display text-3xl text-white">Our vision</h2><p className="mt-5 text-white/60 leading-relaxed">{settings.vision}</p></div>}
+          </div>
+        </section>
+      )}
+
+      {milestones.length > 0 && (
+        <section className="border-t border-white/10">
+          <div className="mx-auto max-w-[1400px] px-5 py-20 sm:px-8 sm:py-24">
+            <p className="eyebrow text-accent-soft">Journey</p>
+            <h2 className="mt-4 display text-3xl text-white sm:text-4xl">Our journey</h2>
+            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {milestones.map((m: any) => (
+                <div key={m.id} className="border border-white/10 bg-white/[0.02] p-6">
+                  <p className="text-xs uppercase tracking-[0.18em] text-accent-soft">{m.year}</p>
+                  <h3 className="mt-3 text-lg font-medium text-white/90">{m.title}</h3>
+                  {m.description && <p className="mt-3 text-sm leading-relaxed text-white/55">{m.description}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {achievements.length > 0 && (
+        <section className="border-t border-white/10 bg-[#070a0e]">
+          <div className="mx-auto max-w-[1400px] px-5 py-20 sm:px-8 sm:py-24">
+            <p className="eyebrow text-accent-soft">Achievements</p>
+            <h2 className="mt-4 display text-3xl text-white sm:text-4xl">Achievements</h2>
+            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {achievements.map((a: any) => (
+                <div key={a.id} className="border border-white/10 bg-ink p-6">
+                  {a.year && <p className="text-xs uppercase tracking-[0.18em] text-accent-soft">{a.year}</p>}
+                  <h3 className="mt-3 text-lg font-medium text-white/90">{a.title}</h3>
+                  {a.description && <p className="mt-3 text-sm leading-relaxed text-white/55">{a.description}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {team.length > 0 && (
+        <section className="border-t border-white/10">
+          <div className="mx-auto max-w-[1400px] px-5 py-20 sm:px-8 sm:py-24">
+            <p className="eyebrow text-accent-soft">Team</p>
+            <h2 className="mt-4 display text-3xl text-white sm:text-4xl">Our team</h2>
+            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {team.map((m: any) => (
+                <div key={m.id} className="border border-white/10 bg-white/[0.02] p-6">
+                  {m.photoUrl ? <img src={m.photoUrl} alt={m.photoAlt || m.name} className="h-20 w-20 rounded-full object-cover border border-white/10 mb-4" loading="lazy" /> : <div className="h-20 w-20 rounded-full bg-white/10 mb-4" />}
+                  <h3 className="text-lg font-medium text-white/90">{m.name}</h3>
+                  {m.role && <p className="text-sm text-accent-soft mt-1">{m.role}</p>}
+                  {m.bio && <p className="mt-3 text-sm leading-relaxed text-white/55">{m.bio}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="border-t border-white/10 bg-[#070a0e]">
         <div className="mx-auto grid max-w-[1400px] gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">

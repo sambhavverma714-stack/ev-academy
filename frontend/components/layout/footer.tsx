@@ -3,25 +3,25 @@ import { ArrowUpRight } from "lucide-react";
 
 const COLUMNS = [
   {
-    title: "Programmes",
+    title: "Company",
     links: [
-      { label: "High-Voltage Safety", href: "/courses/hv-safety" },
-      { label: "Battery Diagnostics", href: "/courses/battery-diagnostics" },
-      { label: "Charging Systems", href: "/courses/charging-systems" },
-      { label: "Motor & Inverter", href: "/courses/motor-inverter" },
-      { label: "HV Wiring & Repair", href: "/courses/hv-wiring-repair" },
+      { label: "Home", href: "/" },
+      { label: "About", href: "/about" },
+      { label: "Services & Programmes", href: "/services" },
+      { label: "Blog & Insights", href: "/blog" },
+      { label: "Careers", href: "/careers" },
+      { label: "Contact", href: "/contact" },
     ],
   },
   {
     title: "Academy",
     links: [
-      { label: "About", href: "/about" },
-      { label: "Course catalogue", href: "/courses" },
+      { label: "Clients & Partners", href: "/partners" },
+      { label: "Testimonials", href: "/testimonials" },
+      { label: "FAQs", href: "/faq" },
       { label: "Verify a certificate", href: "/verify-certificate" },
-      { label: "Blog", href: "/blog" },
-      { label: "FAQ", href: "/faq" },
       { label: "Mobile app", href: "/app" },
-      { label: "Contact", href: "/contact" },
+      { label: "Course catalogue", href: "/courses" },
     ],
   },
   {

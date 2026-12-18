@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, Save, Send, CalendarClock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
+import { hasPermission } from '@/lib/permissions';
 import { MarkdownPreview } from '@/components/blog/markdown';
 
 function slugify(input: string) {
@@ -34,7 +35,7 @@ const empty = {
 export default function BlogEditor({ postId }: { postId?: string }) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const canManage = hasPermission(user?.role, 'blog.manage');
   const isNew = !postId;
   const [form, setForm] = useState(empty);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -48,11 +49,11 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   const [scheduleLocal, setScheduleLocal] = useState('');
 
   useEffect(() => {
-    if (!authLoading && (!user || !isAdmin)) router.push('/auth/login');
-  }, [user, isAdmin, authLoading, router]);
+    if (!authLoading && (!user || !canManage)) router.push('/auth/login');
+  }, [user, canManage, authLoading, router]);
 
   useEffect(() => {
-    if (!postId || !user || !isAdmin) return;
+    if (!postId || !user || !canManage) return;
     (async () => {
       setLoading(true);
       try {
@@ -74,7 +75,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         setLoading(false);
       }
     })();
-  }, [postId, user, isAdmin]);
+  }, [postId, user, canManage]);
 
   useEffect(() => {
     if (isNew) setInitial(JSON.stringify(empty));
@@ -171,7 +172,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   if (authLoading || loading) {
     return <div className="min-h-screen bg-white flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
   }
-  if (!user || !isAdmin) return null;
+  if (!user || !canManage) return null;
 
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local time';
   const scheduleIsoPreview = toIsoFromLocal(scheduleLocal);

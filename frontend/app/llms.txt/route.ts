@@ -1,12 +1,13 @@
 import { getCourses } from "@/lib/courses-server";
 import { getBlogPosts } from "@/lib/blog-server";
+import { getCmsJobs, getCmsServices, getSiteSettings } from "@/lib/cms-server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, absoluteUrl } from "@/lib/site";
 import { formatRupees } from "@/lib/utils";
 
 // /llms.txt: a plain-text guide to the site for AI assistants. Built from the live catalogue,
 // so programme names, hours and prices always match the website.
 export async function GET() {
-  const [courses, blog] = await Promise.all([getCourses(), getBlogPosts({ page: 1, limit: 10 })]);
+  const [courses, blog, services, jobs, settings] = await Promise.all([getCourses(), getBlogPosts({ page: 1, limit: 10 }), getCmsServices(), getCmsJobs(), getSiteSettings()]);
   const modules = courses.reduce((n, c) => n + c.moduleCount, 0);
   const hours = courses.reduce((n, c) => n + c.hours, 0);
 
@@ -47,6 +48,37 @@ export async function GET() {
       lines.push(`- [${p.title}](${absoluteUrl(`/blog/${p.slug}`)})${date ? ` (${date})` : ""}: ${p.excerpt}`);
     }
     lines.push("");
+  }
+
+  if (settings) {
+    const companyLines = [
+      "## Company",
+      "",
+      `- Name: ${settings.companyName || SITE_NAME}`,
+      settings.legalName ? `- Legal name: ${settings.legalName}` : null,
+      settings.cin ? `- CIN: ${settings.cin}` : null,
+      settings.tagline ? `- Tagline: ${settings.tagline}` : null,
+      settings.shortDescription ? `- About: ${settings.shortDescription}` : null,
+      settings.address?.line1 ? `- Address: ${[settings.address.line1, settings.address.line2, settings.address.city, settings.address.state, settings.address.postalCode, settings.address.country].filter(Boolean).join(', ')}` : null,
+      settings.email ? `- Email: ${settings.email}` : null,
+      settings.phone ? `- Phone: ${settings.phone}` : null,
+      "",
+    ].filter(Boolean) as string[];
+    lines.push(...companyLines);
+  }
+
+  if (services.length > 0) {
+    lines.push("## Services", "");
+    for (const s of services) lines.push(`- [${s.title}](${absoluteUrl(`/services/${s.slug}`)}): ${s.summary || ''}`);
+    lines.push("");
+  }
+
+  if (jobs.length > 0) {
+    lines.push("## Careers", "");
+    for (const j of jobs) lines.push(`- [${j.title}](${absoluteUrl(`/careers/${j.slug}`)}): ${[j.department, j.type, j.location].filter(Boolean).join(' · ')}`);
+    lines.push("");
+  } else {
+    lines.push("## Careers", "", `- [Careers](${absoluteUrl('/careers')}): No open roles right now. Talent pool applications are accepted.`, "");
   }
 
   lines.push(

@@ -96,7 +96,21 @@ function buildSeed() {
     messages: [],
     announcements: [],
     reviews: [],
-    posts: []
+    posts: [],
+    siteSettings: null,
+    media: [],
+    teamMembers: [],
+    milestones: [],
+    achievements: [],
+    services: [],
+    partners: [],
+    testimonials: [],
+    faqs: [],
+    jobs: [],
+    applications: [],
+    enquiries: [],
+    auditLog: [],
+    pages: []
   };
 }
 
@@ -113,6 +127,20 @@ function migrate(data) {
   data.announcements = data.announcements || [];
   data.reviews = data.reviews || [];
   data.posts = data.posts || [];
+  if (data.siteSettings === undefined) data.siteSettings = null;
+  data.media = data.media || [];
+  data.teamMembers = data.teamMembers || [];
+  data.milestones = data.milestones || [];
+  data.achievements = data.achievements || [];
+  data.services = data.services || [];
+  data.partners = data.partners || [];
+  data.testimonials = data.testimonials || [];
+  data.faqs = data.faqs || [];
+  data.jobs = data.jobs || [];
+  data.applications = data.applications || [];
+  data.enquiries = data.enquiries || [];
+  data.auditLog = data.auditLog || [];
+  data.pages = data.pages || [];
   // Course content always follows courseContent.js. Fees come from the admin's settings.
   data.courses = COURSES.map(c => ({
     ...c,

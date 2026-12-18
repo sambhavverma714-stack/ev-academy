@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { FileText, Plus, Search, Loader2, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
+import { hasPermission } from '@/lib/permissions';
 
 const STATUS_STYLES: Record<string, string> = {
   draft: 'bg-gray-100 text-gray-700',
@@ -23,7 +24,7 @@ function fmtDate(value?: string | null) {
 export default function AdminBlogPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const canManage = hasPermission(user?.role, 'blog.manage');
   const [posts, setPosts] = useState<any[]>([]);
   const [counts, setCounts] = useState<any>({ all: 0, draft: 0, scheduled: 0, published: 0 });
   const [status, setStatus] = useState('');
@@ -33,8 +34,8 @@ export default function AdminBlogPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && (!user || !isAdmin)) router.push('/auth/login');
-  }, [user, isAdmin, authLoading, router]);
+    if (!authLoading && (!user || !canManage)) router.push('/auth/login');
+  }, [user, canManage, authLoading, router]);
 
   const load = async () => {
     setLoading(true);
@@ -51,9 +52,9 @@ export default function AdminBlogPage() {
   };
 
   useEffect(() => {
-    if (user && isAdmin) load();
+    if (user && canManage) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isAdmin, status]);
+  }, [user, canManage, status]);
 
   const act = async (id: string, action: 'publish' | 'unpublish' | 'delete') => {
     if (action === 'delete' && !confirm('Delete this post? This cannot be undone.')) return;
@@ -74,7 +75,7 @@ export default function AdminBlogPage() {
   if (authLoading || loading) {
     return <div className="min-h-screen bg-white flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
   }
-  if (!user || !isAdmin) return null;
+  if (!user || !canManage) return null;
 
   const tabs = [
     { key: '', label: `All (${counts.all || 0})` },
