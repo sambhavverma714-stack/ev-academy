@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import { cmsApi } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 
 export default function ContactContent() {
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '', consent: false, website: '' });
@@ -15,6 +16,7 @@ export default function ContactContent() {
     setError('');
     try {
       await cmsApi.submitEnquiry(formData);
+      trackEvent('generate_lead', { lead_type: 'contact' });
       setStatus('success');
       setFormData({ name: '', email: '', phone: '', subject: '', message: '', consent: false, website: '' });
     } catch (err: any) {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Users, BookOpen, Award, DollarSign, Calendar, MessageSquare, Loader2, FileText, Settings, Image as ImageIcon, Briefcase, HelpCircle, Handshake, Quote, Building2, Inbox, Activity, UserCog, ScrollText } from 'lucide-react';
+import { Users, BookOpen, Award, DollarSign, Calendar, MessageSquare, Loader2, FileText, Settings, Image as ImageIcon, Briefcase, HelpCircle, Handshake, Quote, Building2, Inbox, Activity, UserCog, ScrollText, BarChart3 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
 import { hasPermission, isStaffRole } from '@/lib/permissions';
@@ -66,6 +66,7 @@ export default function AdminDashboardPage() {
     { href: '/admin/cms/media', label: 'Media', icon: ImageIcon, show: hasPermission(user.role, 'media.manage') },
     { href: '/admin/cms/settings', label: 'Settings', icon: Settings, show: isAdmin },
     { href: '/admin/cms/staff', label: 'Staff', icon: UserCog, show: isAdmin },
+    { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, show: isAdmin },
     { href: '/admin/cms/activity', label: 'Activity', icon: Activity, show: isAdmin },
   ].filter(l => l.show);
 

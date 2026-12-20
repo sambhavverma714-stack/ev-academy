@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { authApi } from '@/lib/api';
 import { setAuthToken, getAuthToken, removeAuthToken, setUserInStorage, getUserFromStorage, clearAuthStorage } from '@/lib/auth';
+import { getFirstTouch, trackEvent } from '@/lib/analytics';
 
 interface User {
   id: string;
@@ -43,13 +44,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthToken(response.token);
     setUserInStorage(response.user);
     setUser(response.user);
+    trackEvent('login', { method: 'email_password' });
   };
 
   const register = async (name: string, email: string, password: string) => {
-    const response = await authApi.register(name, email, password);
+    const acquisition = getFirstTouch();
+    const response = await authApi.register(name, email, password, acquisition || undefined);
     setAuthToken(response.token);
     setUserInStorage(response.user);
     setUser(response.user);
+    trackEvent('sign_up', { method: 'email_password' });
   };
 
   const logout = () => {

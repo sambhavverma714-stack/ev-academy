@@ -52,10 +52,10 @@ async function request<T>(
 
 // Auth API
 export const authApi = {
-  register: (name: string, email: string, password: string) =>
+  register: (name: string, email: string, password: string, acquisition?: any) =>
     request<{ token: string; user: any }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, ...(acquisition ? { acquisition } : {}) }),
     }),
 
   login: (email: string, password: string) =>
@@ -423,3 +423,6 @@ export const staffApi = {
 
 export { ApiError };
 
+
+
+export { request as apiRequest };

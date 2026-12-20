@@ -1,0 +1,28 @@
+name: Daily EV Academy report
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Report date (YYYY-MM-DD, Asia/Kolkata). Leave empty for yesterday.'
+        required: false
+        type: string
+
+jobs:
+  run-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake/check backend health
+        run: |
+          curl -fsS "${{ secrets.BACKEND_URL }}/healthz"
+      - name: Run daily report
+        run: |
+          BODY='{}'
+          if [ -n "${{ inputs.date }}" ]; then BODY="{\"date\":\"${{ inputs.date }}\"}"; fi
+          curl -fsS -X POST "${{ secrets.BACKEND_URL }}/api/reports/daily/run" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.REPORT_CRON_SECRET }}" \
+            -d "$BODY"

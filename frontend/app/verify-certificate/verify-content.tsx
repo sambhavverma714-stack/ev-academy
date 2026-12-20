@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Zap, Search, CheckCircle, XCircle, Award } from 'lucide-react';
 import { certificatesApi } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 
 export default function VerifyContent() {
   const searchParams = useSearchParams();
@@ -22,12 +23,16 @@ export default function VerifyContent() {
       const result = await certificatesApi.verify(trimmed);
       if (result.valid && result.certificate) {
         setCertificate(result.certificate);
-        setStatus(result.certificate.revoked ? 'invalid' : 'valid');
+        const nextStatus = result.certificate.revoked ? 'invalid' : 'valid';
+        setStatus(nextStatus);
+        trackEvent('certificate_verify', { result: nextStatus === 'valid' ? 'valid' : 'revoked' });
       } else {
         setStatus('not-found');
+        trackEvent('certificate_verify', { result: 'not_found' });
       }
     } catch (err) {
       setStatus('not-found');
+      trackEvent('certificate_verify', { result: 'not_found' });
     }
   };
 

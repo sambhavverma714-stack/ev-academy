@@ -21,6 +21,23 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role, emailVerified: user.emailVerified !== false };
 }
 
+function sanitizeAcquisition(body) {
+  const a = body && body.acquisition;
+  if (!a || typeof a !== 'object') return null;
+  const clean = (v, max = 120) => String(v || '').trim().slice(0, max);
+  const source = clean(a.source, 120);
+  const medium = clean(a.medium, 120);
+  const campaign = clean(a.campaign, 120);
+  const content = clean(a.content, 120);
+  const term = clean(a.term, 120);
+  const referrerHost = clean(a.referrerHost, 120);
+  const landingPath = clean(a.landingPath, 200);
+  const channel = a.channel === 'mobile_app' ? 'mobile_app' : 'web';
+  const hasAny = [source, medium, campaign, content, term, referrerHost, landingPath].some(Boolean);
+  if (!hasAny) return { channel, capturedAt: new Date().toISOString() };
+  return { source, medium, campaign, content, term, referrerHost, landingPath, channel, capturedAt: new Date().toISOString() };
+}
+
 const hashToken = t => crypto.createHash('sha256').update(t).digest('hex');
 
 // Creates a one-time token (valid 24 hours). Only its hash is stored, never the token itself.
@@ -67,6 +84,8 @@ router.post('/register', (req, res) => {
     emailVerified: false,
     createdAt: new Date().toISOString()
   };
+  const acquisition = sanitizeAcquisition(req.body);
+  if (acquisition) user.acquisition = acquisition;
   const verifyToken = issueVerification(user);
 
   data.users.push(user);

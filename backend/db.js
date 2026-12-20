@@ -141,6 +141,10 @@ function migrate(data) {
   data.enquiries = data.enquiries || [];
   data.auditLog = data.auditLog || [];
   data.pages = data.pages || [];
+  data.feedback = data.feedback || [];
+  data.errorLogs = data.errorLogs || [];
+  data.clientErrors = data.clientErrors || [];
+  data.dailyReports = data.dailyReports || [];
   // Course content always follows courseContent.js. Fees come from the admin's settings.
   data.courses = COURSES.map(c => ({
     ...c,

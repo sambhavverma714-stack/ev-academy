@@ -19,6 +19,8 @@ const cmsAdminRoutes = require('./routes/cms-admin');
 const cmsFormRoutes = require('./routes/cms-forms');
 const mediaRoutes = require('./routes/media');
 const staffRoutes = require('./routes/staff');
+const analyticsRoutes = require('./routes/analytics');
+const { logError } = require('./errorLog');
 
 function createApp() {
   const app = express();
@@ -82,6 +84,7 @@ function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/blog', blogRoutes);
   app.use('/api/site', siteRoutes);
+  app.use('/api', analyticsRoutes);
   app.use('/api/cms', cmsFormRoutes);
   app.use('/api/cms', cmsPublicRoutes);
   app.use('/api/admin/cms', cmsAdminRoutes);
@@ -108,6 +111,7 @@ function createApp() {
       return res.status(err.status).json({ error: err.message });
     }
     console.error(err);
+    logError({ source: 'backend', route: req.originalUrl || req.url, message: err.message || 'Server error', stack: err.stack || '', status: 500 });
     res.status(500).json({ error: 'Server error. Please try again.' });
   });
 

@@ -30,7 +30,11 @@ const SPEC = {
   applications: { name: 'applications', key: ['id'], dates: ['createdAt', 'updatedAt'] },
   enquiries: { name: 'enquiries', key: ['id'], dates: ['createdAt', 'updatedAt'] },
   auditLog: { name: 'auditlog', key: ['id'], dates: ['createdAt'] },
-  pages: { name: 'pages', key: ['id'], dates: ['createdAt', 'updatedAt'] }
+  pages: { name: 'pages', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  feedback: { name: 'feedback', key: ['id'], dates: ['createdAt', 'updatedAt'] },
+  errorLogs: { name: 'errorlogs', key: ['id'], dates: ['createdAt', 'lastSeen'] },
+  clientErrors: { name: 'clienterrors', key: ['id'], dates: ['createdAt', 'lastSeen'] },
+  dailyReports: { name: 'dailyreports', key: ['id'], dates: ['createdAt'] }
 };
 const PRICES = { name: 'courseprices' };
 const SECRETS = { name: 'appsecrets' };

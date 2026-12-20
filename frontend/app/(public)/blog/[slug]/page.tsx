@@ -9,6 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { blogCoverAlt, blogCoverUrl, getBlogPost, getBlogPosts } from "@/lib/blog-server";
 import { MarkdownPreview } from "@/components/blog/markdown";
+import { BlogReadTracker } from "@/components/analytics/blog-read-tracker";
 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -85,6 +86,7 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
       />
 
       <article>
+        <BlogReadTracker slug={post.slug} />
         <header className="pt-32 pb-10 bg-soft-white border-b border-gray-200">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <Link href="/blog" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 mb-6">

@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackPrompt } from '@/components/feedback/feedback-prompt';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ export default function CertificatesPage() {
 
   if (loading) {
     return (
+
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
@@ -94,6 +96,7 @@ export default function CertificatesPage() {
           )}
         </div>
       </main>
+      <FeedbackPrompt context="certificate" />
     </div>
   );
 }

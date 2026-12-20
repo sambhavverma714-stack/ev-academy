@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button";
 
 const COLUMNS = [
   {
@@ -106,6 +107,7 @@ export function Footer() {
             <Link href="/terms" className="text-[10px] uppercase tracking-[0.2em] text-white/30 hover:text-white/70">
               Terms
             </Link>
+            <CookieSettingsButton />
             <Link
               href="/verify-certificate"
               className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-white/40 hover:text-white"

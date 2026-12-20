@@ -71,6 +71,27 @@ Set in `app.json`/`app.config.*` env handling or EAS Secrets/variables as approp
 - Cover images: uploaded coverImageUrl wins; otherwise a generated branded cover is used (`/blog/[slug]/opengraph-image`). coverImageUrl may be an https URL or an internal path starting with `/`.
 - Scheduled posts become public automatically when `publishAt` passes (no cron job needed).
 
+## Analytics / monitoring (optional, code is safe when unset)
+
+**Frontend (Vercel)**
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID` — GA4 Measurement ID (e.g. `G-XXXX`). The site loads Google Analytics only after the user accepts analytics cookies. Leave unset to disable GA.
+
+**Backend (Render)**
+- `GA4_PROPERTY_ID` — numeric GA4 property ID for the admin traffic panel (Google Analytics Data API).
+- `GA4_SERVICE_ACCOUNT_JSON` — Google service account JSON (or base64-encoded JSON) with Viewer access to that GA4 property. Keep secret. Used only server-side.
+- `REPORT_CRON_SECRET` — long random secret. GitHub Actions sends it as `x-cron-secret` to `POST /api/reports/daily/run`.
+- `REPORT_RECIPIENTS` — optional comma-separated emails to receive daily report summaries (uses existing mailer config).
+
+**GitHub Actions secrets (repo settings)**
+- `BACKEND_URL` — `https://ev-academy-backend.onrender.com` (no trailing slash)
+- `REPORT_CRON_SECRET` — same value as backend `REPORT_CRON_SECRET`
+
+**Manual/external setup (not code secrets)**
+- Google Analytics 4: create property + web stream, copy Measurement ID, add to Vercel. If you want the admin GA panel, enable Google Analytics Data API and create a service account with property Viewer access.
+- Google Search Console: verify site (DNS or meta tag using `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`), submit `https://evacademy.in/sitemap.xml`.
+- Bing Webmaster Tools: verify (meta tag using `NEXT_PUBLIC_BING_SITE_VERIFICATION`), submit sitemap.
+- UptimeRobot (or Better Stack): monitor `https://ev-academy-backend.onrender.com/healthz` and `https://evacademy.in` every 5 minutes with email alerts.
+
 ## CMS (admin-managed pages/content)
 
 **Backend (Render)**

@@ -50,9 +50,21 @@ You have the right to:
 - Opt-out of marketing communications
 - Request a copy of your data
 
+## Analytics, cookies and local storage
+
+If you accept analytics in the cookie banner, we use Google Analytics 4 to understand website traffic (for example page views and which pages are used). We do not use advertising cookies and we do not send your name, email, phone number, or certificate IDs to Google Analytics. You can reject analytics or change your choice later using “Cookie settings” in the footer.
+
+We also store some information in your browser (local storage), such as your sign-in session, cookie choice, and (only if you accept analytics) first-visit attribution information like UTM campaign tags, referrer website name (host only), and the first page you visited. If you register after accepting analytics, we may store that attribution with your account to understand how people find EV Academy.
+
+## Error monitoring and feedback
+
+When something goes wrong, the website/app may record a basic error report (such as the page, error message, and time) so we can fix issues. If you send feedback, we store the rating and message you submit. If you choose to provide an email address for feedback, we store it only to follow up.
+
 ## Contact Us
 
 If you have questions about this Privacy Policy, please contact us through the Contact page.
+
+*Admin note: this policy text should be reviewed by a legal professional.*
 `;
 
 export default async function PrivacyPage() {

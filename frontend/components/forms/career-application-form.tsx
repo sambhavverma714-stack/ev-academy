@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { cmsApi } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 
 type Props = { jobSlug?: string; jobTitle?: string };
 
@@ -19,6 +20,7 @@ export function CareerApplicationForm({ jobSlug, jobTitle }: Props) {
     try {
       if (jobSlug) await cmsApi.applyJob(jobSlug, form);
       else await cmsApi.applyTalentPool(form);
+      trackEvent('generate_lead', { lead_type: 'career' });
       setStatus('ok');
       setForm({ name: '', email: '', phone: '', coverNote: '', resumeUrl: '', consent: false, website: '' });
     } catch (err: any) {

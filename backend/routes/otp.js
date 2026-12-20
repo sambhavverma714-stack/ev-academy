@@ -44,6 +44,23 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role, emailVerified: user.emailVerified !== false };
 }
 
+function sanitizeAcquisition(body, defaultChannel) {
+  const a = body && body.acquisition;
+  const clean = (v, max = 120) => String(v || '').trim().slice(0, max);
+  if (!a || typeof a !== 'object') return { channel: defaultChannel, capturedAt: new Date().toISOString() };
+  const source = clean(a.source, 120);
+  const medium = clean(a.medium, 120);
+  const campaign = clean(a.campaign, 120);
+  const content = clean(a.content, 120);
+  const term = clean(a.term, 120);
+  const referrerHost = clean(a.referrerHost, 120);
+  const landingPath = clean(a.landingPath, 200);
+  const channel = a.channel === 'web' ? 'web' : defaultChannel;
+  const hasAny = [source, medium, campaign, content, term, referrerHost, landingPath].some(Boolean);
+  if (!hasAny) return { channel, capturedAt: new Date().toISOString() };
+  return { source, medium, campaign, content, term, referrerHost, landingPath, channel, capturedAt: new Date().toISOString() };
+}
+
 // Keyed hash: a leaked hash of a 4-digit code cannot be brute-forced without the server secret
 function hashCode(email, code) {
   return crypto.createHmac('sha256', secret()).update(`${email}:${code}`).digest('hex');
@@ -174,7 +191,8 @@ router.post('/verify-otp', (req, res) => {
       passwordHash: bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10),
       role: 'student',
       emailVerified: true,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      acquisition: sanitizeAcquisition(req.body, 'mobile_app')
     };
     data.users.push(user);
     db.write(data);

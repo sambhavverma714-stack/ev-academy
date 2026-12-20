@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { Zap, ArrowLeft, Loader2, CreditCard, CheckCircle, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { coursesApi, paymentsApi } from '@/lib/api';
+import { trackEvent, trackPurchaseOnce } from '@/lib/analytics';
+import { FeedbackPrompt } from '@/components/feedback/feedback-prompt';
 
 declare global {
   interface Window {
@@ -98,10 +100,12 @@ function CheckoutPageContent() {
     try {
       // Create payment order
       const order = await paymentsApi.createOrder(course.id, paymentMethod);
-      
+      trackEvent('begin_checkout', { currency: paymentConfig.currency || 'INR', value: order.amount, item_id: course.id });
+
       if (paymentConfig.mode === 'demo') {
         // Demo mode - direct confirmation
         await paymentsApi.confirmDemoPayment(order.paymentId);
+        trackPurchaseOnce(order.paymentId || order.orderId, order.amount, paymentConfig.currency || 'INR', [{ item_id: course.id, item_name: course.title, price: order.amount, quantity: 1 }]);
         setStatus('success');
       } else {
         // Razorpay mode - open checkout
@@ -135,6 +139,7 @@ function CheckoutPageContent() {
             response.razorpay_payment_id,
             response.razorpay_signature
           );
+          trackPurchaseOnce(response.razorpay_payment_id || order.orderId, order.amount, paymentConfig?.currency || 'INR', [{ item_id: course.id, item_name: course.title, price: order.amount, quantity: 1 }]);
           setStatus('success');
         } catch (err: any) {
           setError('Payment verification failed. Please contact support.');
@@ -204,6 +209,7 @@ function CheckoutPageContent() {
             Start Learning
           </Link>
         </div>
+        <FeedbackPrompt context="checkout" programmeId={course?.id} />
       </div>
     );
   }
