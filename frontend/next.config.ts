@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "**" },
     ],
+    localPatterns: [
+      { pathname: "/blog/**" },
+      { pathname: "/**" },
+    ],
   },
   async headers() {
     return [

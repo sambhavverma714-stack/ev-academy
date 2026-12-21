@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: post.seoDescription || post.excerpt,
     path: `/blog/${post.slug}`,
   });
-  const coverUrl = post.coverImageUrl ? absoluteUrl(post.coverImageUrl) : undefined;
-  const coverAlt = post.coverImageUrl ? (post.coverImageAlt || post.title) : undefined;
+  const coverUrl = absoluteUrl(blogCoverUrl(post));
+  const coverAlt = blogCoverAlt(post);
   return {
     ...base,
     openGraph: {
@@ -32,12 +32,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       modifiedTime: post.updatedAt || undefined,
       authors: [post.authorName || SITE_NAME],
       tags: post.tags,
-      ...(coverUrl ? { images: [{ url: coverUrl, alt: coverAlt || post.title }] } : {}),
+      images: [{ url: coverUrl, width: 1200, height: 630, alt: coverAlt }],
     },
     twitter: {
       ...(base.twitter || {}),
       card: "summary_large_image",
-      ...(coverUrl ? { images: [coverUrl] } : {}),
+      images: [coverUrl],
     },
   };
 }
@@ -113,7 +113,8 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
               src={blogCoverUrl(post)}
               alt={blogCoverAlt(post)}
               fill
-              priority
+              unoptimized
+              preload
               sizes="(max-width: 1280px) 100vw, 1200px"
               className="object-cover"
             />
@@ -131,10 +132,15 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
             <h2 className="text-2xl font-bold text-charcoal mb-8">Related posts</h2>
             <div className="grid gap-6 md:grid-cols-3">
               {related.map((r) => (
-                <Link key={r.id} href={`/blog/${r.slug}`} className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-sm transition-shadow">
-                  <p className="text-xs text-gray-500">{formatDate(r.publishedAt)} · {r.readingMinutes} min read</p>
-                  <h3 className="mt-3 text-lg font-semibold text-charcoal">{r.title}</h3>
-                  <p className="mt-2 text-sm text-gray-600 line-clamp-3">{r.excerpt}</p>
+                <Link key={r.id} href={`/blog/${r.slug}`} className="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-sm transition-shadow">
+                  <div className="relative aspect-[16/9] bg-gray-100">
+                    <Image src={blogCoverUrl(r)} alt={blogCoverAlt(r)} fill unoptimized loading="lazy" sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
+                  </div>
+                  <div className="p-6">
+                    <p className="text-xs text-gray-500">{formatDate(r.publishedAt)} · {r.readingMinutes} min read</p>
+                    <h3 className="mt-3 text-lg font-semibold text-charcoal">{r.title}</h3>
+                    <p className="mt-2 text-sm text-gray-600 line-clamp-3">{r.excerpt}</p>
+                  </div>
                 </Link>
               ))}
             </div>

@@ -238,7 +238,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
             <div className="space-y-4">
               <div className="grid gap-6 sm:grid-cols-2">
                 <Field label="Cover image URL (https or /path)" htmlFor="coverImageUrl" error={fieldErrors.coverImageUrl} hint="Paste an https image URL or an internal path starting with /. Leave empty to use the generated cover.">
-                  <input id="coverImageUrl" value={form.coverImageUrl} onChange={(e) => set('coverImageUrl', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="https://... or /blog/slug/opengraph-image" />
+                  <input id="coverImageUrl" value={form.coverImageUrl} onChange={(e) => set('coverImageUrl', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="https://... or /blog/slug/cover.png" />
                 </Field>
                 <Field label="Cover image alt text" htmlFor="coverImageAlt" error={fieldErrors.coverImageAlt} hint="Required when a cover image is set. Leave empty to use the generated cover alt text.">
                   <input id="coverImageAlt" value={form.coverImageAlt} onChange={(e) => set('coverImageAlt', e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-lg" placeholder="Describe the image" />

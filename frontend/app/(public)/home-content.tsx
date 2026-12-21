@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -33,6 +34,7 @@ import type { FaqItem } from "@/lib/faq";
 import { FaqList } from "@/components/seo/faq-list";
 import { GetTheApp } from "@/components/sections/get-the-app";
 import { formatRupees } from "@/lib/utils";
+import { blogCoverAlt, blogCoverUrl } from "@/lib/blog";
 
 interface CatalogueItem {
   id: string;
@@ -85,7 +87,7 @@ const PRINCIPLES = [
 interface HomeContentProps {
   courses: SeoCourse[];
   faqs: FaqItem[];
-  latestPosts?: { id: string; title: string; slug: string; excerpt: string; publishedAt: string | null; readingMinutes: number; tags: string[] }[];
+  latestPosts?: { id: string; title: string; slug: string; excerpt: string; coverImageUrl: string; coverImageAlt: string; publishedAt: string | null; readingMinutes: number; tags: string[] }[];
 }
 
 function VerifyForm() {
@@ -769,19 +771,32 @@ export default function HomeContent({ courses: serverCourses, faqs, latestPosts 
             <div className="mt-12 grid gap-px bg-white/10 md:grid-cols-3">
               {latestPosts.slice(0, 3).map((post) => (
                 <Reveal key={post.id} className="bg-[#070a0e]">
-                  <Link href={`/blog/${post.slug}`} className="group flex h-full flex-col justify-between bg-[#080b10] p-7 transition-colors hover:bg-[#0b0f15]">
-                    <div>
-                      <div className="flex flex-wrap gap-2">
-                        {post.tags.slice(0, 2).map((tag) => (
-                          <span key={tag} className="text-[9px] uppercase tracking-[0.18em] text-accent-soft/80">{tag}</span>
-                        ))}
-                      </div>
-                      <h3 className="mt-5 text-xl font-medium leading-snug tracking-tight text-white/90 group-hover:text-white">{post.title}</h3>
-                      <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-white/45">{post.excerpt}</p>
+                  <Link href={`/blog/${post.slug}`} className="group flex h-full flex-col bg-[#080b10] transition-colors hover:bg-[#0b0f15]">
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-white/5">
+                      <Image
+                        src={blogCoverUrl(post)}
+                        alt={blogCoverAlt(post)}
+                        fill
+                        unoptimized
+                        loading="lazy"
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      />
                     </div>
-                    <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-4 text-[10px] uppercase tracking-[0.16em] text-white/35">
-                      <span>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" }) : ""}</span>
-                      <span>{post.readingMinutes} min read</span>
+                    <div className="flex flex-1 flex-col justify-between p-7">
+                      <div>
+                        <div className="flex flex-wrap gap-2">
+                          {post.tags.slice(0, 2).map((tag) => (
+                            <span key={tag} className="text-[9px] uppercase tracking-[0.18em] text-accent-soft/80">{tag}</span>
+                          ))}
+                        </div>
+                        <h3 className="mt-5 text-xl font-medium leading-snug tracking-tight text-white/90 group-hover:text-white">{post.title}</h3>
+                        <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-white/45">{post.excerpt}</p>
+                      </div>
+                      <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-4 text-[10px] uppercase tracking-[0.16em] text-white/35">
+                        <span>{post.publishedAt ? new Date(post.publishedAt).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" }) : ""}</span>
+                        <span>{post.readingMinutes} min read</span>
+                      </div>
                     </div>
                   </Link>
                 </Reveal>

@@ -62,14 +62,16 @@ export default async function BlogListContent({
             </div>
           ) : (
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {posts.map((post) => (
+              {posts.map((post, index) => (
                 <article key={post.id} className="border border-gray-200 rounded-lg overflow-hidden bg-white hover:shadow-sm transition-shadow">
                   <Link href={`/blog/${post.slug}`} className="block aspect-[16/9] bg-gray-100 relative overflow-hidden">
                     <Image
                       src={blogCoverUrl(post)}
                       alt={blogCoverAlt(post)}
                       fill
-                      loading="lazy"
+                      unoptimized
+                      preload={index === 0}
+                      loading={index === 0 ? "eager" : "lazy"}
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       className="object-cover"
                     />

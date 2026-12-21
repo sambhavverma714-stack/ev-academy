@@ -1,45 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { API_URL } from "./site";
+import type { BlogListResult, BlogPost, BlogPostSummary } from "./blog";
 
-export interface BlogPostSummary {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt: string;
-  coverImageUrl: string;
-  coverImageAlt: string;
-  tags: string[];
-  publishedAt: string | null;
-  updatedAt: string | null;
-  authorName: string;
-  readingMinutes: number;
-}
-
-export interface BlogPost extends BlogPostSummary {
-  content: string;
-  seoTitle: string;
-  seoDescription: string;
-}
-
-export function blogCoverUrl(post: Pick<BlogPostSummary, "slug" | "coverImageUrl">): string {
-  return post.coverImageUrl || `/blog/${encodeURIComponent(post.slug)}/opengraph-image`;
-}
-
-export function blogCoverAlt(post: Pick<BlogPostSummary, "title" | "coverImageAlt" | "coverImageUrl">): string {
-  const alt = (post.coverImageAlt || "").trim();
-  if (alt) return alt;
-  return `Cover illustration for ${post.title}`;
-}
-
-
-export interface BlogListResult {
-  posts: BlogPostSummary[];
-  page: number;
-  totalPages: number;
-  total: number;
-  limit: number;
-  tag: string | null;
-}
+export type { BlogListResult, BlogPost, BlogPostSummary } from "./blog";
+export { blogCoverAlt, blogCoverUrl } from "./blog";
 
 async function getJson(path: string) {
   const res = await fetch(`${API_URL}${path}`, { signal: AbortSignal.timeout(8000) });
