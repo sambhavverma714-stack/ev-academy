@@ -10,6 +10,8 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { blogCoverAlt, blogCoverUrl, getBlogPost, getBlogPosts } from "@/lib/blog-server";
 import { MarkdownPreview } from "@/components/blog/markdown";
 import { BlogReadTracker } from "@/components/analytics/blog-read-tracker";
+import { ArticleFigure } from "@/components/blog/article-figure";
+import { figureForPost } from "@/lib/blog-figure";
 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -122,6 +124,7 @@ async function BlogPostContent({ params }: { params: Promise<{ slug: string }> }
         </div>
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <ArticleFigure figure={(post as any).figure || figureForPost(post)} />
           <MarkdownPreview content={post.content} />
         </div>
       </article>

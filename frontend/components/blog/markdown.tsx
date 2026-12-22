@@ -64,6 +64,20 @@ export function MarkdownPreview({ content }: { content: string }) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
 
+    // image ![alt](https://...) (https only)
+    const img = line.trim().match(/^!\[([^\]]+)\]\((https:\/\/[^\s)]+)\)\s*$/);
+    if (img) {
+      const alt = decodeBasic(escapeHtml(img[1]));
+      const src = img[2];
+      blocks.push(
+        <figure key={key++} className="my-6">
+          <img src={src} alt={alt} loading="lazy" decoding="async" className="w-full max-w-3xl rounded-lg border border-gray-200" />
+          <figcaption className="mt-2 text-sm text-gray-500">{alt}</figcaption>
+        </figure>
+      );
+      i++; continue;
+    }
+
     // code fence
     if (line.trim().startsWith('```')) {
       i++;

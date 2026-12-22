@@ -113,3 +113,31 @@ These are non-product technical claims made in posts 7-24 that a human subject-m
 - No voltages, torque values, thermal thresholds, or measurement limits are stated.
 - Posts repeatedly direct readers to manufacturer procedures, local regulations, and employer training.
 - Human reviewer should confirm terminology used in your market (EVSE, HVIL, connector standards, PPE categories) and any local regulatory wording before publishing.
+
+## Batch 2 (60 posts, 2026-12-21)
+
+Technical/factual claims to human-review before publishing batch 2 (all are high-level, non-procedural):
+- Course facts (from code): 5 programmes, 27 modules total, 26 hours total; HV Safety 4h/6 modules/499; Battery Diagnostics 6h/6 modules/999; Charging Systems 5h/5 modules/799; Motor & Inverter 5h/5 modules/799; HV Wiring 4h/5 modules/999; pass mark 80. No prerequisites enforced; Foundation suggested start.
+- Assessment: pass mark 80, retakes allowed (product behavior) — confirm wording matches live product.
+- Certificates: issued after course requirements met; verifiable at /verify-certificate; "not a licence" stated.
+- Regenerative braking: recovers some energy during slowing; works with friction brakes; not a full charge source.
+- Battery thermal management: temperature affects performance/charging/health; system manages range (high level).
+- SOC vs SOH: SOC = current charge level; SOH = capacity/condition vs new (conceptual).
+- Range factors: speed, load, temperature, terrain, battery condition, driving style.
+- Charging speed factors: charger type, vehicle limit, SOC, temperature, communication.
+- EV vs hybrid types: BEV/hybrid/PHEV/mild hybrid distinctions (general).
+- Charger-EV communication: confirms connection/readiness/limits; vehicle controls accepted rate (high level).
+- Battery pack contents: cells, modules, BMS, enclosure/thermal features (high level).
+- HV system overview: battery, inverter, motor, cables/connectors, safety features (high level).
+- EVs quiet at low speed; do not rely on sound to judge state.
+- Basic electrical terms: voltage/current/resistance/power/energy (definitions).
+- Workshop/safety culture posts: briefings, documentation, near-miss reporting, tool care, housekeeping, teamwork, stop-and-ask, assessment forms — concepts only, no live-HV procedures.
+
+Generated figures used on article pages (deterministic by tags/title; high-level SVG, no procedures/voltages/thresholds):
+- `ev-power-flow`: Battery pack -> Inverter -> Electric motor (used for motor/drive/powertrain/battery/range topics).
+- `charging-ac-dc`: AC (Grid/AC supply -> Onboard charger -> Battery) and DC fast charging (DC fast charger -> Battery) (used for charging topics).
+- `learning-path`: Enrol -> Study lessons -> Take assessment -> Lab session -> Certificate (used for study/career/platform topics).
+- `certificate-verify`: Get certificate details -> Open verify page -> See result (used for certificate/verification topics).
+- `safety-icons`: PPE / Follow procedure / Check status / Ask for help labelled reminders only (used for safety/workshop topics). No procedure diagram.
+
+Human review required: confirm module names still match live course pages, confirm no overclaim, and confirm figures are acceptable.
