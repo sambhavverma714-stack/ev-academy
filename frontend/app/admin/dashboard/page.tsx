@@ -13,6 +13,7 @@ export default function AdminDashboardPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
+  const [blogQueue, setBlogQueue] = useState<any>(null);
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
@@ -28,6 +29,10 @@ export default function AdminDashboardPage() {
         } catch (err) {
           console.error('Failed to load stats:', err);
         }
+        try {
+          const q = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050'}/api/admin/blog/queue/status`, { headers: { Authorization: `Bearer ${localStorage.getItem('auth_token')}` } });
+          if (q.ok) setBlogQueue(await q.json());
+        } catch {}
       }
       setLoading(false);
     })();
@@ -115,6 +120,18 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             </>
+          )}
+
+          {blogQueue && (
+            <div className={`p-6 rounded-lg border mb-8 ${blogQueue.warning ? 'bg-amber-50 border-amber-300' : 'bg-soft-white border-gray-200'}`}>
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <h2 className="text-lg font-semibold text-charcoal">Blog queue</h2>
+                  <p className="text-sm text-gray-600 mt-1">Scheduled: {blogQueue.scheduledCount} · Days remaining: {blogQueue.daysRemaining} · Last scheduled: {blogQueue.lastScheduledAt ? new Date(blogQueue.lastScheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'none'}</p>
+                </div>
+                {blogQueue.warning && <span className="text-sm font-medium text-amber-800">Warning: fewer than 7 days remain. Add the next batch.</span>}
+              </div>
+            </div>
           )}
 
           <div className="bg-soft-white p-6 rounded-lg border border-gray-200 mb-8">

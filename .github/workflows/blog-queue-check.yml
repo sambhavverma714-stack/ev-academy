@@ -1,0 +1,65 @@
+name: Blog queue check
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # weekly Monday 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check blog queue
+        id: queue
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          REPORT_CRON_SECRET: ${{ secrets.REPORT_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          RESP=$(curl -fsS "$BACKEND_URL/api/reports/blog-queue" -H "x-cron-secret: $REPORT_CRON_SECRET")
+          echo "Response: $RESP"
+          DAYS=$(echo "$RESP" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); process.stdout.write(String(d.daysRemaining ?? 0));")
+          COUNT=$(echo "$RESP" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); process.stdout.write(String(d.scheduledCount ?? 0));")
+          LAST=$(echo "$RESP" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); process.stdout.write(String(d.lastScheduledAt ?? 'none'));")
+          echo "days=$DAYS" >> "$GITHUB_OUTPUT"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "last=$LAST" >> "$GITHUB_OUTPUT"
+          if [ "$DAYS" -lt 7 ]; then echo "low=true" >> "$GITHUB_OUTPUT"; else echo "low=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Open issue if queue is low
+        if: steps.queue.outputs.low == 'true'
+        uses: actions/github-script@v7
+        env:
+          DAYS: ${{ steps.queue.outputs.days }}
+          COUNT: ${{ steps.queue.outputs.count }}
+          LAST: ${{ steps.queue.outputs.last }}
+        with:
+          script: |
+            const title = 'Blog queue running low';
+            const body = `The EV Academy blog queue is running low.
+
+- Scheduled posts remaining: ${process.env.COUNT}
+- Days remaining (last scheduled): ${process.env.DAYS}
+- Last scheduled at: ${process.env.LAST}
+
+Action needed:
+1. Prepare the next batch of posts in \`content/blog/\`.
+2. Validate: \`node scripts/validate-blog-content.mjs\`
+3. Dry run schedule: \`BLOG_API_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/schedule-blog-posts.mjs --batch 2 --continue-after-last --dry-run\`
+4. Real schedule (after review): same command without \`--dry-run\`.
+
+This issue was opened automatically by the blog queue check workflow.`;
+            const issues = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = issues.data.find(i => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body: `Queue still low (days remaining: ${process.env.DAYS}, scheduled: ${process.env.COUNT}, last: ${process.env.LAST}).` });
+              console.log('Commented on existing issue #' + existing.number);
+            } else {
+              const created = await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body, labels: ['content'] });
+              console.log('Created issue #' + created.data.number);
+            }

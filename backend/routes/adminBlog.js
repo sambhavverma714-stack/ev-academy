@@ -59,6 +59,25 @@ router.get('/', (req, res) => {
 });
 
 // GET /api/admin/blog/:id
+// Blog queue status (admin only). Used by admin dashboard and daily report.
+router.get('/queue/status', (req, res) => {
+  const data = db.read();
+  const now = new Date();
+  const scheduled = (data.posts || [])
+    .filter(p => p.status === 'scheduled' && p.publishAt)
+    .map(p => ({ slug: p.slug, title: p.title, publishAt: p.publishAt }))
+    .sort((a,b) => new Date(a.publishAt) - new Date(b.publishAt));
+  const last = scheduled[scheduled.length - 1] || null;
+  const daysRemaining = last ? Math.max(0, Math.ceil((new Date(last.publishAt) - now) / 86400000)) : 0;
+  res.json({
+    scheduledCount: scheduled.length,
+    nextScheduledAt: scheduled[0]?.publishAt || null,
+    lastScheduledAt: last?.publishAt || null,
+    daysRemaining,
+    warning: daysRemaining < 7,
+  });
+});
+
 router.get('/:id', (req, res) => {
   const data = db.read();
   const post = findPost(data, req.params.id);

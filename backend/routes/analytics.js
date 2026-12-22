@@ -386,10 +386,18 @@ router.patch('/admin/analytics/errors/:id', authRequired, adminOnly, (req, res) 
 });
 
 // ---------- Daily reports ----------
+function blogQueueSummary(data) {
+  const now = new Date();
+  const scheduled = (data.posts || []).filter(p => p.status === 'scheduled' && p.publishAt).sort((a,b)=>new Date(a.publishAt)-new Date(b.publishAt));
+  const last = scheduled[scheduled.length - 1] || null;
+  const daysRemaining = last ? Math.max(0, Math.ceil((new Date(last.publishAt) - now) / 86400000)) : 0;
+  return { scheduledCount: scheduled.length, lastScheduledAt: last?.publishAt || null, daysRemaining, warning: daysRemaining < 7 };
+}
+
 function computeDailyReport(data, dateKey) {
   const summary = summarizeRange(data, dateKey, dateKey);
   const prev = summarizeRange(data, addDaysKey(dateKey,-1), addDaysKey(dateKey,-1));
-  return { date: dateKey, ...summary, previousDay: prev, generatedAt: nowIso() };
+  return { date: dateKey, ...summary, previousDay: prev, blogQueue: blogQueueSummary(data), generatedAt: nowIso() };
 }
 
 router.get('/admin/analytics/daily-reports', authRequired, adminOnly, (req, res) => {
@@ -415,6 +423,22 @@ router.post('/admin/analytics/daily-reports/run', authRequired, adminOnly, async
   res.json({ report });
 });
 
+// Blog queue status (cron-secret protected) for GitHub Actions monitoring
+router.get('/reports/blog-queue', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), (req, res) => {
+  const secret = process.env.REPORT_CRON_SECRET || '';
+  const provided = String(req.headers['x-cron-secret'] || '');
+  if (!secret || !safeEqual(secret, provided)) return res.status(401).json({ error: 'Unauthorized' });
+  const data = db.read();
+  const now = new Date();
+  const scheduled = (data.posts || [])
+    .filter(p => p.status === 'scheduled' && p.publishAt)
+    .map(p => ({ slug: p.slug, title: p.title, publishAt: p.publishAt }))
+    .sort((a,b) => new Date(a.publishAt) - new Date(b.publishAt));
+  const last = scheduled[scheduled.length - 1] || null;
+  const daysRemaining = last ? Math.max(0, Math.ceil((new Date(last.publishAt) - now) / 86400000)) : 0;
+  res.json({ scheduledCount: scheduled.length, nextScheduledAt: scheduled[0]?.publishAt || null, lastScheduledAt: last?.publishAt || null, daysRemaining, warning: daysRemaining < 7 });
+});
+
 router.post('/reports/daily/run', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 }), async (req, res) => {
   const secret = process.env.REPORT_CRON_SECRET || '';
   const provided = String(req.headers['x-cron-secret'] || '');
@@ -424,7 +448,8 @@ router.post('/reports/daily/run', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 
 
   const recipients = String(process.env.REPORT_RECIPIENTS || '').split(',').map(s=>s.trim()).filter(Boolean);
   if (recipients.length) {
-    const text = `EV Academy daily report (${report.date})\nRegistrations: ${report.registrations}\nPaid orders: ${report.paidOrders}\nRevenue: INR ${report.revenue}\nCertificates: ${report.certificatesIssued}\nEnquiries: ${report.enquiries}\nFeedback: ${report.feedbackCount} (avg ${report.feedbackAverageRating ?? '-'})`;
+    const q = report.blogQueue || {};
+    const text = `EV Academy daily report (${report.date})\nRegistrations: ${report.registrations}\nPaid orders: ${report.paidOrders}\nRevenue: INR ${report.revenue}\nCertificates: ${report.certificatesIssued}\nEnquiries: ${report.enquiries}\nFeedback: ${report.feedbackCount} (avg ${report.feedbackAverageRating ?? '-'})\nBlog queue: ${q.scheduledCount ?? 0} scheduled, ${q.daysRemaining ?? 0} day(s) remaining${q.warning ? ' (LOW - add more posts)' : ''}`;
     for (const to of recipients) {
       try { await sendMail({ to, subject: `EV Academy daily report ${report.date}`, text, html: `<pre style="font-family:Arial,sans-serif">${text.replace(/</g,'&lt;')}</pre>` }); } catch {}
     }

@@ -2,17 +2,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dir = path.resolve('content/blog');
-const files = fs.readdirSync(dir).filter(f => /^\d{2}-.+\.md$/.test(f)).sort();
+const root = path.resolve('content/blog');
+function collectFiles() {
+  const out = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (entry.isFile() && /^\d{2}-.+\.md$/.test(entry.name)) out.push(path.join(root, entry.name));
+    if (entry.isDirectory() && /^batch\d+$/.test(entry.name)) {
+      const sub = path.join(root, entry.name);
+      for (const f of fs.readdirSync(sub).filter(n => /^\d{2}-.+\.md$/.test(n))) out.push(path.join(sub, f));
+    }
+  }
+  return out.sort();
+}
+const files = collectFiles();
 if (files.length === 0) { console.error('No blog post files found'); process.exit(1); }
 
 const ALLOWED = new Set([
   '/courses','/courses/hv-safety','/courses/battery-diagnostics','/courses/charging-systems','/courses/motor-inverter','/courses/hv-wiring-repair',
-  '/faq','/about','/verify-certificate','/app','/contact'
+  '/faq','/about','/verify-certificate','/app','/contact','/services','/careers','/partners','/testimonials','/privacy','/terms','/blog'
 ]);
 // slugs from frontmatter (filename may differ slightly)
 const batchSlugs = new Set();
-for(const f of files){ const raw=fs.readFileSync(path.join(dir,f),'utf8'); const m=raw.match(/^slug:\s*"?([^"\n]+)"?/m); if(m) batchSlugs.add(m[1].trim()); }
+for(const f of files){ const raw=fs.readFileSync(f,'utf8'); const m=raw.match(/^slug:\s*"?([^"\n]+)"?/m); if(m) batchSlugs.add(m[1].trim()); }
 
 
 const BANNED = ['guarantee','best in','#1','100%','accredited','refund','placement','salary','testimonial'];
@@ -142,7 +153,7 @@ const seenTitles = new Map();
 const rows=[];
 
 for(const file of files){
-  const raw = fs.readFileSync(path.join(dir,file),'utf8');
+  const raw = fs.readFileSync(file,'utf8');
   const {fm, body} = parseFrontmatter(raw);
   const errs=[];
   const slug = (fm.slug||'').trim();
@@ -188,7 +199,7 @@ for(const file of files){
   const numIssues = findNumberIssues(body);
   for(const ni of numIssues) errs.push(ni);
 
-  rows.push({file, title: title.slice(0,42), words, shortW, kt:kt.count, faqs:faqs.length, links:links.length, seoT:seoTitle.length, seoD:seoDescription.length, ok:errs.length===0, errs});
+  rows.push({file: path.relative(root, file), title: title.slice(0,42), words, shortW, kt:kt.count, faqs:faqs.length, links:links.length, seoT:seoTitle.length, seoD:seoDescription.length, ok:errs.length===0, errs});
   if(errs.length) allOk=false;
 }
 

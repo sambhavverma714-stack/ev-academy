@@ -15,8 +15,11 @@ import path from 'node:path';
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const UNSCHEDULE_ALL = args.includes('--unschedule-all');
+const CONTINUE_AFTER_LAST = args.includes('--continue-after-last');
 const onlyIdx = args.indexOf('--only');
 const ONLY_DAY = onlyIdx !== -1 ? Number(args[onlyIdx + 1]) : null;
+const batchIdx = args.indexOf('--batch');
+const BATCH = batchIdx !== -1 ? Number(args[batchIdx + 1]) : 1;
 
 const API_URL = (process.env.BLOG_API_URL || '').replace(/\/$/, '');
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
@@ -26,9 +29,11 @@ function fail(msg) { console.error('Error: ' + msg); process.exit(1); }
 if (!API_URL) fail('BLOG_API_URL is required (e.g. https://your-api.onrender.com)');
 if (!ADMIN_EMAIL) fail('ADMIN_EMAIL is required');
 if (!ADMIN_PASSWORD) fail('ADMIN_PASSWORD is required');
-if (ONLY_DAY !== null && (!Number.isInteger(ONLY_DAY) || ONLY_DAY < 1 || ONLY_DAY > 30)) fail('--only must be a day number between 1 and 30');
+if (![1,2].includes(BATCH)) fail('--batch must be 1 or 2');
+const MAX_DAY = BATCH === 2 ? 90 : 30;
+if (ONLY_DAY !== null && (!Number.isInteger(ONLY_DAY) || ONLY_DAY < 1 || ONLY_DAY > MAX_DAY)) fail(`--only must be a day number between 1 and ${MAX_DAY}`);
 
-const CONTENT_DIR = path.resolve('content/blog');
+const CONTENT_DIR = path.resolve(BATCH === 2 ? 'content/blog/batch2' : 'content/blog');
 
 function parseFrontmatter(raw) {
   const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -54,9 +59,11 @@ function loadPosts() {
   return files.map((file) => {
     const raw = fs.readFileSync(path.join(CONTENT_DIR, file), 'utf8');
     const { fm, body } = parseFrontmatter(raw);
-    const day = Number(fm.day || file.slice(0, 2));
+    const rawDay = Number(fm.day || file.slice(0, 2));
+    const day = (BATCH === 2 && rawDay > 30) ? rawDay - 30 : rawDay;
     return {
       day,
+      rawDay,
       file,
       title: String(fm.title || '').trim(),
       slug: String(fm.slug || '').trim(),
@@ -92,19 +99,36 @@ function fmtIst(year, month, day, hour, minute) {
   return `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)} IST`;
 }
 
-function buildPlan(posts, now = new Date()) {
+function buildPlan(posts, now = new Date(), startDayOffset = null) {
   const ist = istParts(now);
   const today10Passed = (ist.hour > 10) || (ist.hour === 10 && ist.minute > 0);
+  const baseOffset = (startDayOffset !== null) ? startDayOffset : 0; // days after today for day 1 of this batch
   return posts.map((p) => {
-    if (p.day === 1 && today10Passed) {
+    if (baseOffset === 0 && p.day === 1 && today10Passed) {
       return { ...p, action: 'publish-now', local: fmtIst(ist.year, ist.month, ist.day, ist.hour, ist.minute) + ' (publish now)', utc: now.toISOString() };
     }
-    const offset = (p.day === 1) ? 0 : (today10Passed ? p.day - 1 : p.day - 1);
-    // day 1 -> today (or publish now handled above). day N -> today + (N-1) days. If day 1 was late, day 2 is tomorrow (today+1) which matches "following mornings at 10:00".
-    const target = addDays(ist.year, ist.month, ist.day, p.day - 1);
+    const dayOffset = baseOffset + (p.day - 1);
+    const target = addDays(ist.year, ist.month, ist.day, dayOffset);
     const utc = istToUtcIso(target.year, target.month, target.day, 10, 0);
     return { ...p, action: 'schedule', local: fmtIst(target.year, target.month, target.day, 10, 0), utc };
   });
+}
+
+async function getLastScheduledDate(token) {
+  // find the latest publishAt among scheduled or published posts
+  let page = 1; let last = null;
+  while (page <= 30) {
+    const res = await apiFetch(token, 'GET', `/api/admin/blog?page=${page}`, null, { timeoutMs: 30000, retries: 1 });
+    if (res.status !== 200) throw new Error(`List posts failed (${res.status})`);
+    for (const p of (res.data.posts || [])) {
+      const d = p.publishAt || p.publishedAt;
+      if (!d) continue;
+      if (!last || new Date(d) > new Date(last)) last = d;
+    }
+    if (page >= (res.data.totalPages || 1)) break;
+    page++;
+  }
+  return last;
 }
 
 async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -176,9 +200,34 @@ function printPlan(plan) {
 
 async function main() {
   const posts = loadPosts();
-  if (posts.length !== 30) console.log(`Warning: expected 30 posts, found ${posts.length}.`);
-  let plan = buildPlan(posts);
-  if (ONLY_DAY !== null) plan = plan.filter(p => p.day === ONLY_DAY);
+  const expected = BATCH === 2 ? 60 : 30;
+  if (posts.length !== expected) console.log(`Warning: expected ${expected} posts, found ${posts.length}.`);
+  let startOffset = null;
+  if (CONTINUE_AFTER_LAST) {
+    console.log('Finding last scheduled/published post...');
+    const token = await login();
+    const last = await getLastScheduledDate(token);
+    if (!last) { console.log('No existing scheduled/published post found; starting from today.'); startOffset = 0; }
+    else {
+      const lastDate = new Date(last);
+      const ist = istParts(lastDate);
+      const today = istParts(new Date());
+      // start the day after the last scheduled date
+      const lastUtcMid = Date.UTC(ist.year, ist.month-1, ist.day);
+      const todayUtcMid = Date.UTC(today.year, today.month-1, today.day);
+      const diffDays = Math.round((lastUtcMid - todayUtcMid) / 86400000);
+      startOffset = diffDays + 1; // day after last
+      if (startOffset < 0) startOffset = 0;
+      console.log(`Last scheduled/published: ${last} (IST ${fmtIst(ist.year,ist.month,ist.day,10,0)}). Continuing from offset +${startOffset} day(s).`);
+    }
+    // store token for reuse by logging in again later is avoided; we'll login again below (simple)
+    global.__batch2Token = token;
+  }
+  let plan = buildPlan(posts, new Date(), startOffset);
+  if (ONLY_DAY !== null) {
+    const needle = (BATCH === 2 && ONLY_DAY > 30) ? ONLY_DAY - 30 : ONLY_DAY;
+    plan = plan.filter(p => p.day === needle);
+  }
 
   console.log(DRY_RUN ? 'DRY RUN (no changes will be made)\n' : UNSCHEDULE_ALL ? 'UNSCHEDULE ALL (matched by slug)\n' : 'SCHEDULE PLAN\n');
   printPlan(plan);
@@ -186,7 +235,7 @@ async function main() {
   if (DRY_RUN) return;
 
   console.log('Logging in...');
-  const token = await login();
+  const token = global.__batch2Token || await login();
   console.log('Logged in.\n');
 
   const summary = { created: 0, scheduled: 0, published: 0, skipped: 0, unscheduled: 0, failed: 0 };
