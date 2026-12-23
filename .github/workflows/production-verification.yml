@@ -1,0 +1,27 @@
+name: Production verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Smoke test (production)
+        env:
+          SITE_URL: https://ev-academy-1fed.vercel.app
+          API_URL: https://ev-academy-backend.onrender.com
+        run: node scripts/smoke-test.mjs
+      - name: SSL check (read-only)
+        env:
+          HOSTS: ev-academy-1fed.vercel.app,ev-academy-backend.onrender.com
+          MIN_DAYS: "14"
+        run: node scripts/check-ssl.mjs

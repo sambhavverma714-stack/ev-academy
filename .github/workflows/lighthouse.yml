@@ -1,0 +1,32 @@
+name: Lighthouse (production)
+
+on:
+  schedule:
+    - cron: "0 5 * * 1" # weekly Monday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Lighthouse
+        run: |
+          mkdir -p docs/performance/raw
+          npx --yes lighthouse https://ev-academy-1fed.vercel.app/ --output=json --output=html --output-path=docs/performance/raw/home-mobile --chrome-flags="--headless=new --no-sandbox" --preset=perf || true
+          npx --yes lighthouse https://ev-academy-1fed.vercel.app/ --output=json --output=html --output-path=docs/performance/raw/home-desktop --chrome-flags="--headless=new --no-sandbox" --preset=desktop || true
+      - name: Upload Lighthouse reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report-${{ github.run_id }}
+          path: docs/performance/raw
+          if-no-files-found: warn
+          retention-days: 30

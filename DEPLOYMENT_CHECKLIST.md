@@ -108,3 +108,31 @@ Set in `app.json`/`app.config.*` env handling or EAS Secrets/variables as approp
 - Run the CMS seed script once after deploy (see `docs/CMS_GUIDE.md` / final report). Never commit credentials.
 - Render disk is temporary: no local file uploads. Media uses Cloudinary or https URLs.
 
+
+## QA hardening additions (2026-12-23)
+
+**Backend (Render)**
+- `RAZORPAY_WEBHOOK_SECRET` — Razorpay webhook secret (Dashboard > Webhooks). Required for the webhook endpoint to accept events. Keep secret.
+- `TRUST_PROXY=1` — recommended on Render so rate limits use the real client IP.
+- `BACKUP_PASSPHRASE` — NOT required on Render; used by backup/restore scripts and GitHub Actions. Store in GitHub Secrets and a password manager.
+
+**GitHub Actions secrets (repo settings)**
+- `MONGODB_URI` — same production MongoDB URI (used by db-backup workflow). Keep secret.
+- `BACKUP_PASSPHRASE` — long random passphrase for encrypting backups. Keep secret; losing it makes backups unrecoverable.
+- `BACKEND_URL` — `https://ev-academy-backend.onrender.com` (no trailing slash) (already used by reports; also used by backup/SSL status posting).
+- `REPORT_CRON_SECRET` — same value as backend (already used by daily report).
+
+**GitHub Actions workflows added**
+- `.github/workflows/db-backup.yml` — nightly encrypted backup + artifact upload + status post.
+- `.github/workflows/ssl-check.yml` — weekly SSL expiry check.
+- `.github/workflows/production-verification.yml` — manual smoke + SSL check.
+- `.github/workflows/lighthouse.yml` — weekly Lighthouse report (non-blocking).
+
+**Razorpay webhook (manual)**
+- URL: `https://ev-academy-backend.onrender.com/api/payments/webhook`
+- Events: `payment.captured`, `payment.failed`, `order.paid`
+- Secret: set the same value as `RAZORPAY_WEBHOOK_SECRET` on Render.
+
+**Resend (manual)**
+- Verify the sending domain in Resend and set `MAIL_FROM_EMAIL` to an address on that domain before expecting delivery to arbitrary recipients.
+- Use Admin > Email health (`/admin/email-health`) to confirm config and send a test email to the signed-in admin.

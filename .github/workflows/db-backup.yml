@@ -1,0 +1,44 @@
+name: Database backup
+
+on:
+  schedule:
+    - cron: "30 18 * * *" # daily (UTC). Adjust as needed.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend deps (for mongoose)
+        run: cd backend && npm ci
+      - name: Run encrypted backup
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          mkdir -p backups
+          node scripts/backup-db.mjs --out backups/ev-academy-backup.enc
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ev-academy-db-backup-${{ github.run_id }}
+          path: |
+            backups/ev-academy-backup.enc
+            backups/ev-academy-backup.enc.manifest.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Report backup status to backend
+        if: success() && env.BACKEND_URL != '' && env.REPORT_CRON_SECRET != ''
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          REPORT_CRON_SECRET: ${{ secrets.REPORT_CRON_SECRET }}
+        run: |
+          node --input-type=commonjs -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('backups/ev-academy-backup.enc.manifest.json','utf8')); fetch(process.env.BACKEND_URL.replace(/\\/$/,'') + '/api/reports/backup/status', { method:'POST', headers:{'content-type':'application/json','x-cron-secret':process.env.REPORT_CRON_SECRET}, body: JSON.stringify({ ok:true, file:m.file, encryptedBytes:m.encryptedBytes, totalDocuments:m.totalDocuments, collections:m.collections, checksumSha256:m.checksumSha256 }) }).then(async r=>{ console.log('status', r.status); const t=await r.text(); console.log(t); if(!r.ok) process.exit(1); }).catch(e=>{ console.error(e); process.exit(1); });" 

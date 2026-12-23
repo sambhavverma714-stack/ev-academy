@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: EV Academy API
+  version: 1.0.0
+  description: |
+    Starter OpenAPI spec for EV Academy. Covers main public/admin endpoints.
+    Auth: Bearer JWT in `Authorization: Bearer <token>`.
+servers:
+  - url: https://ev-academy-backend.onrender.com
+  - url: http://localhost:5050
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        requestId: { type: string }
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses: { '200': { description: OK } }
+  /api/status:
+    get:
+      summary: Service status
+      responses: { '200': { description: OK } }
+  /api/auth/register:
+    post:
+      summary: Register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name,email,password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '201': { description: Created }
+        '409': { description: Email exists }
+  /api/auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email,password], properties: { email: {type: string}, password: {type: string} } }
+      responses: { '200': { description: OK }, '401': { description: Invalid credentials } }
+  /api/auth/me:
+    get: { summary: Current user, security: [{ bearerAuth: [] }], responses: { '200': { description: OK }, '401': { description: Unauthorized } } }
+  /api/auth/change-password:
+    post:
+      summary: Change password
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: OK } }
+  /api/auth/verify-email:
+    post: { summary: Verify email token, responses: { '200': { description: OK } } }
+  /api/auth/resend-verification:
+    post: { summary: Resend verification, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/auth/reset-password:
+    post: { summary: Reset password with token, responses: { '200': { description: OK }, '400': { description: Invalid/expired } } }
+  /api/auth/send-otp:
+    post: { summary: Send mobile OTP, responses: { '200': { description: OK } } }
+  /api/auth/verify-otp:
+    post: { summary: Verify mobile OTP, responses: { '200': { description: OK } } }
+  /api/site/password-reset-request:
+    post: { summary: Request password reset (generic response), responses: { '200': { description: OK } } }
+  /api/site/contact:
+    post: { summary: Contact form, responses: { '201': { description: Created } } }
+  /api/courses:
+    get: { summary: List courses, responses: { '200': { description: OK } } }
+  /api/courses/{id}:
+    get: { summary: Get course (auth; content locked unless enrolled), security: [{ bearerAuth: [] }], parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: { '200': { description: OK } } }
+  /api/courses/{id}/assessment:
+    get: { summary: Get assessment, security: [{ bearerAuth: [] }], parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: { '200': { description: OK } } }
+    post: { summary: Submit assessment, security: [{ bearerAuth: [] }], parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: { '200': { description: OK } } }
+  /api/payments/config:
+    get: { summary: Payment config, responses: { '200': { description: OK } } }
+  /api/payments/order:
+    post: { summary: Create order (DB price), security: [{ bearerAuth: [] }], responses: { '201': { description: Created } } }
+  /api/payments/verify:
+    post: { summary: Verify Razorpay payment signature, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/payments/demo-confirm:
+    post: { summary: Confirm demo payment, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/payments/webhook:
+    post: { summary: Razorpay webhook (signature verified), responses: { '200': { description: OK }, '400': { description: Invalid signature } } }
+  /api/certificates/verify/{id}:
+    get: { summary: Verify certificate (public), parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: { '200': { description: OK } } }
+  /api/admin/stats:
+    get: { summary: Admin stats, security: [{ bearerAuth: [] }], responses: { '200': { description: OK }, '403': { description: Forbidden } } }
+  /api/admin/students:
+    get: { summary: List students, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/admin/system:
+    get: { summary: System status, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/admin/email-health:
+    get: { summary: Email health, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/admin/email-test:
+    post: { summary: Send test email to signed-in admin, security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+  /api/reports/backup/status:
+    post: { summary: Backup status (cron secret), parameters: [{name: x-cron-secret, in: header, required: true, schema: {type: string}}], responses: { '200': { description: OK }, '401': { description: Unauthorized } } }

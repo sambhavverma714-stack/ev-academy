@@ -1,0 +1,26 @@
+name: SSL certificate check
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # weekly Monday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ssl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check SSL certificates
+        env:
+          HOSTS: ev-academy-1fed.vercel.app,ev-academy-backend.onrender.com
+          MIN_DAYS: "14"
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          REPORT_CRON_SECRET: ${{ secrets.REPORT_CRON_SECRET }}
+        run: node scripts/check-ssl.mjs --post-status
