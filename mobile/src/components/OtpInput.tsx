@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, TextInput, View, NativeSyntheticEvent, TextInputKeyPressEventData } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import type { TextInputKeyPressEvent } from 'react-native';
 import { colors, radius } from '../theme';
 
 interface Props {
@@ -13,7 +14,7 @@ export const OTP_LENGTH = 4;
 
 // Four boxes with auto-advance, backspace-to-previous and paste support.
 export function OtpInput({ value, onChange, hasError, autoFocus = true }: Props) {
-  const refs = useRef<(TextInput | null)[]>([]);
+  const refs = useRef<Array<React.ComponentRef<typeof TextInput> | null>>([]);
 
   useEffect(() => {
     if (autoFocus) {
@@ -66,7 +67,7 @@ export function OtpInput({ value, onChange, hasError, autoFocus = true }: Props)
     else focus(last + 1);
   };
 
-  const handleKeyPress = (index: number, e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+  const handleKeyPress = (index: number, e: TextInputKeyPressEvent) => {
     if (e.nativeEvent.key === 'Backspace' && !value[index] && index > 0) {
       const next = [...value];
       next[index - 1] = '';
