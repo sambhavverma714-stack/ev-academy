@@ -73,6 +73,9 @@ export default function AdminDashboardPage() {
     { href: '/admin/cms/staff', label: 'Staff', icon: UserCog, show: isAdmin },
     { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, show: isAdmin },
     { href: '/admin/cms/activity', label: 'Activity', icon: Activity, show: isAdmin },
+    { href: '/admin/system', label: 'System', icon: Activity, show: isAdmin },
+    { href: '/admin/email-health', label: 'Email health', icon: MessageSquare, show: isAdmin },
+    { href: '/admin/checklist', label: 'Checklist', icon: ScrollText, show: isAdmin },
   ].filter(l => l.show);
 
   return (

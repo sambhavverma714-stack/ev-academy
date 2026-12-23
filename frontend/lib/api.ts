@@ -2,11 +2,16 @@
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
 
-class ApiError extends Error {
-  constructor(public status: number, message: string) {
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public requestId?: string) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+function makeRequestId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return 'r-' + Math.random().toString(16).slice(2) + Date.now().toString(16);
 }
 
 async function request<T>(
@@ -18,8 +23,10 @@ async function request<T>(
     ? localStorage.getItem('auth_token')
     : null;
 
+  const requestId = makeRequestId();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Request-Id': requestId,
     ...(options.headers as Record<string, string> | undefined),
   };
 
@@ -32,6 +39,7 @@ async function request<T>(
     headers,
   });
 
+  const responseRequestId = response.headers.get('x-request-id') || requestId;
   const contentType = response.headers.get('content-type');
   const isJson = contentType?.includes('application/json');
 
@@ -43,8 +51,9 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    const errorMessage = isJson ? data.error || data.message : response.statusText;
-    throw new ApiError(response.status, errorMessage);
+    const errorMessage = isJson ? (data.error || data.message || response.statusText) : response.statusText;
+    const err = new ApiError(response.status, errorMessage, isJson ? (data.requestId || responseRequestId) : responseRequestId);
+    throw err;
   }
 
   return data as T;
@@ -420,9 +429,5 @@ export const staffApi = {
   create: (body: any) => request<{ user: any; temporaryPassword: string }>('/api/admin/staff', { method: 'POST', body: JSON.stringify(body) }),
   update: (id: string, body: any) => request<{ user: any }>(`/api/admin/staff/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
 };
-
-export { ApiError };
-
-
 
 export { request as apiRequest };

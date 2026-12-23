@@ -49,15 +49,7 @@ export default function VerifyContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-{/* Hero */}
-      <section className="pt-32 pb-16 bg-soft-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold text-charcoal mb-4">Verify a Certificate</h1>
-          <p className="text-xl text-gray-600">Enter the certificate ID to verify its authenticity</p>
-        </div>
-      </section>
-
+    <>
       {/* Verification Form */}
       <section className="py-16">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -163,6 +155,6 @@ export default function VerifyContent() {
           </p>
         </div>
       </section>
-    </div>
+    </>
   );
 }
