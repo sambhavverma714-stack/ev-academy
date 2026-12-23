@@ -156,6 +156,8 @@ router.post('/students/:id/reset-password', (req, res) => {
   const password = String(req.body.password || '');
   if (password.length < 8) return res.status(400).json({ error: 'The password must be at least 8 characters' });
   user.passwordHash = bcrypt.hashSync(password, 10);
+  delete user.resetTokenHash;
+  delete user.resetExpires;
   db.write(data);
   res.json({ message: 'Password reset' });
 });
@@ -310,6 +312,47 @@ router.put('/courses/:id/price', (req, res) => {
   course.price = price;
   db.write(data);
   res.json({ course: { id: course.id, title: course.title, price } });
+});
+
+// ---------- Email health (admin) ----------
+const { sendMail } = require('../mailer');
+const { rateLimit } = require('../middleware/rateLimit');
+
+router.get('/email-health', (req, res) => {
+  const provider = process.env.BREVO_API_KEY ? 'brevo' : (process.env.RESEND_API_KEY ? 'resend' : null);
+  res.json({
+    configured: !!provider,
+    provider,
+    fromEmailSet: !!process.env.MAIL_FROM_EMAIL,
+    fromNameSet: !!process.env.MAIL_FROM_NAME,
+    fromEmail: process.env.MAIL_FROM_EMAIL ? String(process.env.MAIL_FROM_EMAIL).replace(/(^.).*(@.*$)/, '$1***$2') : null,
+    appUrlSet: !!process.env.APP_URL,
+    notes: provider
+      ? ['Provider is configured. Use "Send test email" to confirm delivery.', 'For Resend, the sender domain must be verified and MAIL_FROM_EMAIL must use that domain.']
+      : ['No email provider configured. Set RESEND_API_KEY or BREVO_API_KEY and MAIL_FROM_EMAIL. Without a provider, emails are only printed to the server log.'],
+  });
+});
+
+router.post('/email-test', rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (req, res) => {
+  const to = String(req.body?.to || req.user?.email || '').trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(to)) return res.status(400).json({ error: 'Enter a valid email address.' });
+  // Only allow sending to the signed-in admin's own email to avoid abuse.
+  if (to !== String(req.user.email || '').toLowerCase()) {
+    return res.status(400).json({ error: 'For safety, the test email can only be sent to your own admin email address.' });
+  }
+  const provider = process.env.BREVO_API_KEY ? 'brevo' : (process.env.RESEND_API_KEY ? 'resend' : null);
+  if (!provider || !process.env.MAIL_FROM_EMAIL) {
+    return res.status(400).json({ error: 'Email is not configured. Set RESEND_API_KEY or BREVO_API_KEY and MAIL_FROM_EMAIL on the backend.' });
+  }
+  const subject = 'EV Academy email test';
+  const text = `This is a test email from EV Academy.\n\nIf you received this, email delivery is configured.\nTime: ${new Date().toISOString()}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #d9e4e1;border-radius:12px"><h2 style="color:#0d7a70;margin-top:0">EV Academy</h2><p>This is a test email from EV Academy.</p><p style="color:#526662;font-size:13px">If you received this, email delivery is configured.</p><p style="color:#526662;font-size:12px">Time: ${new Date().toISOString()}</p></div>`;
+  try {
+    const result = await sendMail({ to, subject, text, html });
+    res.json({ ok: true, sent: !!result?.sent, dev: !!result?.dev, to: to.replace(/(^.).*(@.*$)/, '$1***$2') });
+  } catch (e) {
+    res.status(500).json({ error: 'Email send failed. Check server logs.' });
+  }
 });
 
 // ---------- CSV downloads ----------

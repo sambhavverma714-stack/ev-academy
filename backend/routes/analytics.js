@@ -457,4 +457,132 @@ router.post('/reports/daily/run', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 
   res.json({ ok: true, report });
 });
 
+// Backup status (cron-secret protected). Stores only metadata, no backup data.
+router.post('/reports/backup/status', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), (req, res) => {
+  const secret = process.env.REPORT_CRON_SECRET || '';
+  const provided = String(req.headers['x-cron-secret'] || '');
+  if (!secret || !safeEqual(secret, provided)) return res.status(401).json({ error: 'Unauthorized' });
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const status = {
+    ok: body.ok !== false,
+    at: new Date().toISOString(),
+    file: clean(body.file, 200),
+    encryptedBytes: Number(body.encryptedBytes) || 0,
+    totalDocuments: Number(body.totalDocuments) || 0,
+    collections: body.collections && typeof body.collections === 'object' ? Object.fromEntries(Object.entries(body.collections).slice(0, 50).map(([k,v]) => [clean(k,60), Number(v)||0])) : {},
+    checksumSha256: clean(body.checksumSha256, 120),
+    note: clean(body.note, 300),
+  };
+  const data = db.read();
+  data.systemStatus = data.systemStatus && typeof data.systemStatus === 'object' ? data.systemStatus : {};
+  data.systemStatus.lastBackup = status;
+  db.write(data);
+  res.json({ ok: true, status });
+});
+
+// Admin system status (admin only). Secrets are booleans only.
+router.get('/admin/system', authRequired, adminOnly, async (req, res) => {
+  const data = db.read();
+  const now = Date.now();
+  const mem = process.memoryUsage();
+  const startedAt = new Date(now - Math.round(process.uptime() * 1000)).toISOString();
+
+  // DB connectivity/latency (Mongo or JSON-store)
+  let dbStatus = { mode: process.env.MONGODB_URI ? 'mongodb' : 'json-file', ok: true, latencyMs: 0 };
+  const t0 = Date.now();
+  try {
+    // read is in-memory; for mongo mode also ping mongoose connection if available
+    db.read();
+    if (process.env.MONGODB_URI) {
+      try {
+        const mongoose = require('mongoose');
+        if (mongoose.connection && mongoose.connection.db) {
+          await mongoose.connection.db.admin().ping();
+        }
+      } catch (e) {
+        dbStatus.ok = false;
+        dbStatus.error = 'ping failed';
+      }
+    }
+    dbStatus.latencyMs = Date.now() - t0;
+  } catch (e) {
+    dbStatus = { mode: process.env.MONGODB_URI ? 'mongodb' : 'json-file', ok: false, latencyMs: Date.now() - t0 };
+  }
+
+  const lastBackup = (data.systemStatus && data.systemStatus.lastBackup) || null;
+  const backupAgeHours = lastBackup?.at ? (now - new Date(lastBackup.at).getTime()) / 3600000 : null;
+  const dailyReports = Array.isArray(data.dailyReports) ? data.dailyReports : [];
+  const lastDailyReport = dailyReports.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0] || null;
+
+  const errLogs = Array.isArray(data.errorLogs) ? data.errorLogs : [];
+  const unresolvedErrors = errLogs.filter(e => !e.resolved).length;
+  const last24hErrors = errLogs.filter(e => new Date(e.lastSeen || e.createdAt || 0).getTime() >= now - 86400000)
+    .reduce((s,e)=>s + (Number(e.count)||1), 0);
+
+  const posts = Array.isArray(data.posts) ? data.posts : [];
+  const scheduledPosts = posts.filter(p => p.status === 'scheduled' && p.publishAt).sort((a,b)=>new Date(a.publishAt)-new Date(b.publishAt));
+  const lastScheduled = scheduledPosts[scheduledPosts.length - 1] || null;
+  const blogQueue = {
+    scheduledCount: scheduledPosts.length,
+    nextScheduledAt: scheduledPosts[0]?.publishAt || null,
+    lastScheduledAt: lastScheduled?.publishAt || null,
+    daysRemaining: lastScheduled ? Math.max(0, Math.ceil((new Date(lastScheduled.publishAt) - now) / 86400000)) : 0,
+  };
+
+  res.json({
+    ok: true,
+    time: new Date().toISOString(),
+    app: {
+      name: 'ev-academy-api',
+      version: process.env.npm_package_version || '1.0.0',
+      commit: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || null,
+      node: process.version,
+      env: process.env.NODE_ENV || 'development',
+      pid: process.pid,
+      startedAt,
+      uptimeSeconds: Math.round(process.uptime()),
+    },
+    memory: { rss: mem.rss, heapUsed: mem.heapUsed, heapTotal: mem.heapTotal },
+    db: dbStatus,
+    backup: { lastBackup, ageHours: backupAgeHours, warning: backupAgeHours === null ? true : backupAgeHours > 36 },
+    reports: { lastDailyReport: lastDailyReport ? { date: lastDailyReport.date, generatedAt: lastDailyReport.generatedAt || null } : null },
+    errors: { unresolved: unresolvedErrors, last24hCount: last24hErrors, totalTracked: errLogs.length },
+    blogQueue,
+    integrations: {
+      mongodb: !!process.env.MONGODB_URI,
+      jwtSecret: !!process.env.JWT_SECRET,
+      certSecret: !!process.env.CERT_SECRET,
+      corsOrigin: !!process.env.CORS_ORIGIN,
+      appUrl: !!process.env.APP_URL,
+      resend: !!process.env.RESEND_API_KEY,
+      brevo: !!process.env.BREVO_API_KEY,
+      mailFrom: !!process.env.MAIL_FROM_EMAIL,
+      razorpay: !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+      razorpayWebhookSecret: !!process.env.RAZORPAY_WEBHOOK_SECRET,
+      cloudinary: !!(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET),
+      ga4MeasurementIdConfigured: !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || !!process.env.GA4_PROPERTY_ID,
+      ga4PropertyId: !!process.env.GA4_PROPERTY_ID,
+      ga4ServiceAccount: !!process.env.GA4_SERVICE_ACCOUNT_JSON,
+      reportCronSecret: !!process.env.REPORT_CRON_SECRET,
+      revalidateSecret: !!process.env.REVALIDATE_SECRET,
+      frontendUrl: !!process.env.FRONTEND_URL,
+      backupPassphrase: !!process.env.BACKUP_PASSPHRASE,
+    },
+    ssl: (data.systemStatus && data.systemStatus.ssl) || null,
+  });
+});
+
+// Store SSL check status (cron-secret protected) so admin System page can show it.
+router.post('/reports/ssl/status', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), (req, res) => {
+  const secret = process.env.REPORT_CRON_SECRET || '';
+  const provided = String(req.headers['x-cron-secret'] || '');
+  if (!secret || !safeEqual(secret, provided)) return res.status(401).json({ error: 'Unauthorized' });
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const data = db.read();
+  data.systemStatus = data.systemStatus && typeof data.systemStatus === 'object' ? data.systemStatus : {};
+  data.systemStatus.ssl = { checkedAt: new Date().toISOString(), results: Array.isArray(body.results) ? body.results.slice(0, 10) : [], ok: body.ok !== false };
+  db.write(data);
+  res.json({ ok: true });
+});
+
 module.exports = router;

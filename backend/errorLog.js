@@ -13,7 +13,7 @@ function scrub(str) {
   return s.slice(0, 500);
 }
 
-function logError({ source = 'backend', route = '', message = '', stack = '', status = 500 }) {
+function logError({ source = 'backend', route = '', message = '', stack = '', status = 500, requestId = '' }) {
   try {
     const data = db.read();
     data.errorLogs = data.errorLogs || [];
@@ -27,8 +27,9 @@ function logError({ source = 'backend', route = '', message = '', stack = '', st
       existing.count = (existing.count || 1) + 1;
       existing.lastSeen = now;
       existing.status = status;
+      if (requestId) existing.requestId = scrub(requestId).slice(0, 120);
     } else {
-      data.errorLogs.unshift({ id: 'err-' + crypto.randomBytes(4).toString('hex'), fingerprint, source, route: cleanRoute, message: cleanMessage, stack: cleanStack, status, count: 1, createdAt: now, lastSeen: now, resolved: false });
+      data.errorLogs.unshift({ id: 'err-' + crypto.randomBytes(4).toString('hex'), fingerprint, source, route: cleanRoute, message: cleanMessage, stack: cleanStack, status, requestId: scrub(requestId).slice(0, 120), count: 1, createdAt: now, lastSeen: now, resolved: false });
     }
     // keep 30 days
     const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;

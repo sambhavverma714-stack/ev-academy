@@ -137,7 +137,17 @@ router.post('/reset-password', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 }),
   user.emailVerified = true; // they received an email at this address
   delete user.resetTokenHash;
   delete user.resetExpires;
+  // Invalidate any pending email verification token too (password was just set by email owner).
+  delete user.verifyTokenHash;
+  delete user.verifyExpires;
   db.write(data);
+  const { sendMail } = require('../mailer');
+  sendMail({
+    to: user.email,
+    subject: 'Your EV Academy password was changed',
+    text: `Hello ${user.name},\n\nYour EV Academy password was changed. If you did not do this, contact support immediately.\n`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #d9e4e1;border-radius:12px"><h2 style="color:#0d7a70;margin-top:0">EV Academy</h2><p>Hello ${String(user.name).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))},</p><p>Your password was changed successfully.</p><p style="color:#526662;font-size:13px">If you did not do this, contact support immediately.</p></div>`
+  }).catch(() => {});
   res.json({ ok: true });
 });
 
@@ -176,6 +186,9 @@ router.post('/change-password', authRequired, (req, res) => {
     return res.status(400).json({ error: 'The new password must be at least 8 characters' });
   }
   user.passwordHash = bcrypt.hashSync(newPassword, 10);
+  // Invalidate any outstanding password reset link after a password change.
+  delete user.resetTokenHash;
+  delete user.resetExpires;
   db.write(data);
   res.json({ message: 'Password changed' });
 });

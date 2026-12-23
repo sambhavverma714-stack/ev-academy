@@ -168,5 +168,64 @@ router.post('/demo-confirm', authRequired, (req, res) => {
   res.json({ payment: paymentView(data, payment) });
 });
 
+function validWebhookSignature(rawBody, signature) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET || '';
+  if (!secret) return false;
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(signature || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// POST /api/payments/webhook  (Razorpay webhook; signature verified, idempotent)
+router.post('/webhook', (req, res) => {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret) {
+    return res.status(503).json({ error: 'Webhook secret is not configured.' });
+  }
+  const signature = req.headers['x-razorpay-signature'];
+  const raw = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
+  if (!validWebhookSignature(raw, signature)) {
+    return res.status(400).json({ error: 'Invalid webhook signature.' });
+  }
+
+  const event = req.body?.event;
+  const entity = req.body?.payload?.payment?.entity || req.body?.payload?.order?.entity || {};
+  const orderId = entity.order_id || entity.id || null;
+  const paymentId = entity.id && entity.order_id ? entity.id : (req.body?.payload?.payment?.entity?.id || null);
+  const data = db.read();
+  const payment = orderId ? data.payments.find(p => p.orderId === orderId) : null;
+
+  // Always acknowledge valid webhooks to avoid retries storms; log unknowns.
+  if (!payment) {
+    return res.json({ ok: true, ignored: 'unknown_order' });
+  }
+
+  if (event === 'payment.captured' || event === 'order.paid') {
+    if (payment.status !== 'paid') {
+      markPaid(data, payment, {
+        razorpayPaymentId: paymentId || payment.razorpayPaymentId || undefined,
+        webhookEvent: event,
+        webhookAt: new Date().toISOString(),
+      });
+      db.write(data);
+    }
+    return res.json({ ok: true, status: 'paid' });
+  }
+
+  if (event === 'payment.failed') {
+    if (payment.status !== 'paid') {
+      payment.status = 'failed';
+      payment.failedAt = new Date().toISOString();
+      payment.webhookEvent = event;
+      db.write(data);
+    }
+    return res.json({ ok: true, status: payment.status });
+  }
+
+  return res.json({ ok: true, ignored: 'event_not_handled' });
+});
+
 module.exports = router;
 module.exports.paymentView = paymentView;
+module.exports._validWebhookSignature = validWebhookSignature;

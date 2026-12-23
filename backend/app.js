@@ -2,6 +2,7 @@
 // This service is an API only: the Next.js frontend is deployed separately and
 // talks to it over HTTP.
 const express = require('express');
+const crypto = require('crypto');
 
 const { rateLimit } = require('./middleware/rateLimit');
 const authRoutes = require('./routes/auth');
@@ -27,6 +28,7 @@ function createApp() {
   app.disable('x-powered-by');
   // Behind a reverse proxy (Render, nginx, etc.) set TRUST_PROXY so req.ip is the real client IP.
   // Default off: enabling it when not behind a trusted proxy lets clients spoof req.ip.
+  // On Render, set TRUST_PROXY=1 (documented) so rate limits use the real client IP.
   const trustProxy = process.env.TRUST_PROXY;
   if (trustProxy) {
     const v = trustProxy.trim().toLowerCase();
@@ -36,11 +38,27 @@ function createApp() {
     else app.set('trust proxy', trustProxy.trim());
   }
 
+  // Request ID for log correlation (accept inbound, or generate)
+  app.use((req, res, next) => {
+    const incoming = String(req.headers['x-request-id'] || '').trim();
+    const id = /^[a-zA-Z0-9._:-]{8,120}$/.test(incoming) ? incoming : crypto.randomBytes(8).toString('hex');
+    req.requestId = id;
+    res.set('X-Request-Id', id);
+    next();
+  });
+
   // Basic security headers
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('X-Frame-Options', 'DENY');
-    res.set('Referrer-Policy', 'same-origin');
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('X-DNS-Prefetch-Control', 'off');
+    // HSTS: safe for the Render/Vercel HTTPS deployments (ignored on http localhost)
+    if (process.env.NODE_ENV === 'production') {
+      res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     next();
   });
 
@@ -53,7 +71,7 @@ function createApp() {
     if (origin && allowedOrigins.includes(origin)) {
       res.set('Access-Control-Allow-Origin', origin);
       res.set('Vary', 'Origin');
-      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Request-Id');
       res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       res.set('Access-Control-Max-Age', '600');
     }
@@ -61,18 +79,41 @@ function createApp() {
     next();
   });
 
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({
+    limit: '100kb',
+    verify: (req, _res, buf) => {
+      // Keep raw body for Razorpay webhook signature verification.
+      req.rawBody = buf;
+    }
+  }));
+
+  // Lightweight structured request log (no bodies, no secrets)
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+      const ms = Date.now() - start;
+      const line = JSON.stringify({ t: new Date().toISOString(), id: req.requestId, method: req.method, path: req.originalUrl?.split('?')[0] || req.url, status: res.statusCode, ms, ip: req.ip });
+      if (res.statusCode >= 500) console.error(line);
+      else console.log(line);
+    });
+    next();
+  });
 
   // Slow down repeated login and sign-up attempts
   app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 }));
   app.use('/api/auth/register', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.REGISTER_LIMIT) || 10 }));
+  app.use('/api/auth/forgot-password', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }));
+  app.use('/api/auth/reset-password', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 }));
+  app.use('/api/auth/verify-email', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }));
+  app.use('/api/auth/resend-verification', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }));
 
   // Mobile app: email one-time-code login (per-IP limits; routes/otp.js adds per-email limits)
   app.use('/api/auth/send-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.OTP_SEND_LIMIT) || 10 }));
   app.use('/api/auth/verify-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.OTP_VERIFY_LIMIT) || 30 }));
 
   // Used by the hosting service to check the app is running
-  app.get('/healthz', (req, res) => res.json({ ok: true }));
+  app.get('/healthz', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+  app.get('/api/status', (req, res) => res.json({ ok: true, service: 'ev-academy-api', time: new Date().toISOString(), uptimeSeconds: Math.round(process.uptime()), node: process.version }));
 
   app.use('/api/auth', otpRoutes);
   app.use('/api/auth', authRoutes);
@@ -104,15 +145,19 @@ function createApp() {
   });
 
   app.use((err, req, res, next) => {
+    const requestId = req.requestId;
     if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({ error: 'The request data is not valid JSON' });
+      return res.status(400).json({ error: 'The request data is not valid JSON', requestId });
+    }
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'The request is too large.', requestId });
     }
     if (err.status && err.status < 500) {
-      return res.status(err.status).json({ error: err.message });
+      return res.status(err.status).json({ error: err.message || 'Request error', requestId });
     }
-    console.error(err);
-    logError({ source: 'backend', route: req.originalUrl || req.url, message: err.message || 'Server error', stack: err.stack || '', status: 500 });
-    res.status(500).json({ error: 'Server error. Please try again.' });
+    console.error(JSON.stringify({ t: new Date().toISOString(), id: requestId, level: 'error', route: req.originalUrl || req.url, message: err.message || 'Server error' }));
+    logError({ source: 'backend', route: req.originalUrl || req.url, message: err.message || 'Server error', stack: err.stack || '', status: 500, requestId });
+    res.status(500).json({ error: 'Server error. Please try again.', requestId });
   });
 
   return app;
