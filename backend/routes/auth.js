@@ -55,7 +55,7 @@ function mailVerification(user, token) {
 }
 
 // POST /api/auth/register
-router.post('/register', (req, res) => {
+router.post('/register', async (req, res) => {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
@@ -90,14 +90,15 @@ router.post('/register', (req, res) => {
 
   data.users.push(user);
   db.write(data);
+  await db.flush();
   mailVerification(user, verifyToken);
 
   res.status(201).json({ token: makeToken(user), user: publicUser(user) });
 });
 
 // POST /api/auth/verify-email  { token }
-router.post('/verify-email', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), (req, res) => {
-  const token = String(req.body.token || '');
+router.post('/verify-email', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), async(req, res) => {
+  const token = String(req.body.token || '').trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(token)) return res.status(400).json({ error: 'This verification link is not valid.' });
   const data = db.read();
   const user = data.users.find(u => u.verifyTokenHash && u.verifyTokenHash === hashToken(token));
@@ -111,7 +112,7 @@ router.post('/verify-email', rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), (
 });
 
 // POST /api/auth/resend-verification  (signed-in students, one email per minute)
-router.post('/resend-verification', authRequired, (req, res) => {
+router.post('/resend-verification', authRequired, async(req, res) => {
   const data = db.read();
   const user = data.users.find(u => u.id === req.user.id);
   if (!user) return res.status(404).json({ error: 'Account not found' });
