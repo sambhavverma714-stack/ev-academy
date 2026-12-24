@@ -41,25 +41,44 @@ jobs:
         with:
           script: |
             const title = 'Blog queue running low';
-            const body = `The EV Academy blog queue is running low.
+            const body = [
+              'The EV Academy blog queue is running low.',
+              '',
+              `- Scheduled posts remaining: ${process.env.COUNT}`,
+              `- Days remaining (last scheduled): ${process.env.DAYS}`,
+              `- Last scheduled at: ${process.env.LAST}`,
+              '',
+              'Action needed:',
+              '1. Prepare the next batch of posts in `content/blog/`.',
+              '2. Validate: `node scripts/validate-blog-content.mjs`',
+              '3. Dry run schedule: `BLOG_API_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/schedule-blog-posts.mjs --dry-run`',
+              '4. Real schedule (after review): same command without `--dry-run`.',
+              '',
+              'This issue was opened automatically by the blog queue check workflow.'
+            ].join('\n');
 
-- Scheduled posts remaining: ${process.env.COUNT}
-- Days remaining (last scheduled): ${process.env.DAYS}
-- Last scheduled at: ${process.env.LAST}
-
-Action needed:
-1. Prepare the next batch of posts in \`content/blog/\`.
-2. Validate: \`node scripts/validate-blog-content.mjs\`
-3. Dry run schedule: \`BLOG_API_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/schedule-blog-posts.mjs --batch 2 --continue-after-last --dry-run\`
-4. Real schedule (after review): same command without \`--dry-run\`.
-
-This issue was opened automatically by the blog queue check workflow.`;
-            const issues = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
             const existing = issues.data.find(i => i.title === title);
             if (existing) {
-              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body: `Queue still low (days remaining: ${process.env.DAYS}, scheduled: ${process.env.COUNT}, last: ${process.env.LAST}).` });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `Queue still low (days remaining: ${process.env.DAYS}, scheduled: ${process.env.COUNT}, last: ${process.env.LAST}).`
+              });
               console.log('Commented on existing issue #' + existing.number);
             } else {
-              const created = await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body, labels: ['content'] });
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ['content']
+              });
               console.log('Created issue #' + created.data.number);
             }
